@@ -2181,14 +2181,14 @@ body {
 
 :root {
   --neu-green-bezel: #ccff00;
-  --neu-green-glow: rgba(204, 255, 0, 0.35);
-  --neu-base: #171a21;
-  --neu-base-light: #1c2029;
-  --neu-dark-well: #12141a;
-  --neu-shadow-dark: rgba(0, 0, 0, 0.7);
-  --neu-shadow-light: rgba(255, 255, 255, 0.045);
+  --neu-green-glow: rgba(204, 255, 0, 0.4);
+  --neu-base: #08080a;
+  --neu-card: #0d0d11;
+  --neu-dark-well: #030304;
+  --neu-shadow-dark: rgba(0, 0, 0, 0.95);
+  --neu-shadow-light: rgba(255, 255, 255, 0.05);
   --neu-text-primary: #eae6df;
-  --neu-text-muted: #888d99;
+  --neu-text-muted: #888a91;
 }
 
 /* 1. Full-Viewport Green Outer Bezel Frame */
@@ -2222,31 +2222,34 @@ body {
 
 /* Neumorphic Shadow Primitives */
 .neu-raised {
-  background-color: var(--neu-base);
-  box-shadow: 6px 6px 16px var(--neu-shadow-dark),
-              -5px -5px 14px var(--neu-shadow-light);
+  background-color: var(--neu-card);
+  box-shadow: 6px 6px 18px var(--neu-shadow-dark),
+              -4px -4px 12px var(--neu-shadow-light);
+  border: 1px solid rgba(255, 255, 255, 0.03);
   border-radius: 18px;
 }
 
 .neu-raised-sm {
-  background-color: var(--neu-base);
+  background-color: var(--neu-card);
   box-shadow: 4px 4px 10px var(--neu-shadow-dark),
-              -3px -3px 8px var(--neu-shadow-light);
+              -2px -2px 8px var(--neu-shadow-light);
+  border: 1px solid rgba(255, 255, 255, 0.03);
   border-radius: 12px;
 }
 
 .neu-inset {
   background-color: var(--neu-dark-well);
-  box-shadow: inset 4px 4px 10px var(--neu-shadow-dark),
-              inset -3px -3px 8px var(--neu-shadow-light);
+  box-shadow: inset 4px 4px 12px var(--neu-shadow-dark),
+              inset -2px -2px 8px var(--neu-shadow-light);
+  border: 1px solid rgba(0, 0, 0, 0.8);
   border-radius: 14px;
 }
 
 .neu-pill-btn {
-  background-color: var(--neu-base);
+  background-color: var(--neu-card);
   box-shadow: 4px 4px 10px var(--neu-shadow-dark),
-              -3px -3px 8px var(--neu-shadow-light);
-  border: none;
+              -2px -2px 8px var(--neu-shadow-light);
+  border: 1px solid rgba(255, 255, 255, 0.04);
   border-radius: 999px;
   color: var(--neu-text-primary);
   font-family: var(--font-mono);
@@ -2263,14 +2266,17 @@ body {
 
 .neu-pill-btn:hover {
   color: var(--neu-green-bezel);
-  box-shadow: 5px 5px 12px var(--neu-shadow-dark),
-              -4px -4px 10px var(--neu-shadow-light);
+  box-shadow: 5px 5px 14px var(--neu-shadow-dark),
+              -3px -3px 10px var(--neu-shadow-light);
+  border-color: rgba(204, 255, 0, 0.25);
 }
 
 .neu-pill-btn:active, .neu-pill-btn.active {
+  background-color: var(--neu-dark-well);
   box-shadow: inset 3px 3px 8px var(--neu-shadow-dark),
               inset -2px -2px 6px var(--neu-shadow-light);
   color: var(--neu-green-bezel);
+  border-color: rgba(204, 255, 0, 0.35);
   transform: translateY(1px);
 }
 
@@ -2280,9 +2286,9 @@ body {
   justify-content: space-between;
   align-items: center;
   padding: 0.9rem 1.8rem;
-  background-color: var(--neu-base);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.4);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  background-color: #060608;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.85);
   z-index: 10;
   flex-shrink: 0;
 }
@@ -2413,10 +2419,10 @@ body {
 }
 
 .neu-chip {
-  background-color: var(--neu-base);
+  background-color: var(--neu-card);
   box-shadow: 3px 3px 8px var(--neu-shadow-dark),
               -2px -2px 6px var(--neu-shadow-light);
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.03);
   border-radius: 8px;
   color: var(--neu-text-muted);
   font-family: var(--font-mono);
@@ -2428,11 +2434,13 @@ body {
 
 .neu-chip:hover:not(:disabled) {
   color: var(--neu-text-primary);
+  border-color: rgba(204, 255, 0, 0.25);
   box-shadow: 4px 4px 10px var(--neu-shadow-dark),
               -3px -3px 8px var(--neu-shadow-light);
 }
 
 .neu-chip:active {
+  background-color: var(--neu-dark-well);
   box-shadow: inset 2px 2px 6px var(--neu-shadow-dark),
               inset -2px -2px 6px var(--neu-shadow-light);
   color: var(--neu-green-bezel);
@@ -2533,11 +2541,12 @@ body {
 }
 
 .neu-dial-option.active {
-  background-color: var(--neu-base);
+  background-color: #121216;
   color: var(--neu-green-bezel);
   font-weight: 700;
   box-shadow: 3px 3px 8px var(--neu-shadow-dark),
               -2px -2px 6px var(--neu-shadow-light);
+  border: 1px solid rgba(204, 255, 0, 0.2);
 }
 
 /* Primary Execution Button (Neumorphic Extrusion) */
@@ -2545,10 +2554,10 @@ body {
   width: 100%;
   padding: 1.15rem;
   border-radius: 16px;
-  background: linear-gradient(135deg, #1b1e26 0%, #15171d 100%);
-  box-shadow: 6px 6px 16px var(--neu-shadow-dark),
-              -5px -5px 14px var(--neu-shadow-light);
-  border: 1px solid rgba(204, 255, 0, 0.2);
+  background: linear-gradient(135deg, #141418 0%, #08080a 100%);
+  box-shadow: 6px 6px 18px var(--neu-shadow-dark),
+              -4px -4px 12px var(--neu-shadow-light);
+  border: 1px solid rgba(204, 255, 0, 0.25);
   color: var(--neu-green-bezel);
   font-family: var(--font-mono);
   font-size: 0.88rem;
@@ -2563,9 +2572,9 @@ body {
 }
 
 .neu-execute-btn:hover:not(:disabled) {
-  box-shadow: 8px 8px 20px var(--neu-shadow-dark),
-              -6px -6px 16px var(--neu-shadow-light),
-              0 0 15px rgba(204, 255, 0, 0.25);
+  box-shadow: 8px 8px 22px var(--neu-shadow-dark),
+              -5px -5px 16px var(--neu-shadow-light),
+              0 0 16px rgba(204, 255, 0, 0.3);
   border-color: var(--neu-green-bezel);
   transform: translateY(-1px);
 }
@@ -2635,18 +2644,20 @@ body {
 }
 
 .neu-tab-btn.active {
-  background-color: var(--neu-base);
+  background-color: #121216;
   color: var(--neu-green-bezel);
   font-weight: 700;
   box-shadow: 3px 3px 8px var(--neu-shadow-dark),
               -2px -2px 6px var(--neu-shadow-light);
+  border: 1px solid rgba(204, 255, 0, 0.2);
 }
 
 /* Recessed Video Display Well */
 .neu-video-well {
   background-color: var(--neu-dark-well);
-  box-shadow: inset 5px 5px 16px var(--neu-shadow-dark),
-              inset -3px -3px 10px var(--neu-shadow-light);
+  box-shadow: inset 5px 5px 18px var(--neu-shadow-dark),
+              inset -2px -2px 10px var(--neu-shadow-light);
+  border: 1px solid rgba(255, 255, 255, 0.02);
   border-radius: 18px;
   padding: 1.2rem;
   display: flex;
@@ -2684,8 +2695,9 @@ body {
 /* Recessed Code Editor Well */
 .neu-code-well {
   background-color: var(--neu-dark-well);
-  box-shadow: inset 5px 5px 16px var(--neu-shadow-dark),
-              inset -3px -3px 10px var(--neu-shadow-light);
+  box-shadow: inset 5px 5px 18px var(--neu-shadow-dark),
+              inset -2px -2px 10px var(--neu-shadow-light);
+  border: 1px solid rgba(255, 255, 255, 0.02);
   border-radius: 18px;
   padding: 1.2rem;
   display: flex;
@@ -2721,9 +2733,9 @@ body {
   justify-content: space-between;
   align-items: center;
   padding: 0.65rem 1.8rem;
-  background-color: var(--neu-base);
-  border-top: 1px solid rgba(0, 0, 0, 0.4);
-  box-shadow: 0 -3px 10px rgba(0, 0, 0, 0.35);
+  background-color: #060608;
+  border-top: 1px solid rgba(255, 255, 255, 0.04);
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.85);
   flex-shrink: 0;
   font-family: var(--font-mono);
   font-size: 0.68rem;
