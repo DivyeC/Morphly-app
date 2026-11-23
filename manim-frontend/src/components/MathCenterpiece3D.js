@@ -67,22 +67,22 @@ function IridescentSculpture() {
 
   return (
     <group ref={groupRef}>
-      <Float speed={2.0} rotationIntensity={0.4} floatIntensity={0.6}>
-        {/* Core Liquid Chrome Iridescent Manifold Ribbon */}
+      <Float speed={1.8} rotationIntensity={0.35} floatIntensity={0.5}>
+        {/* Core Liquid Chrome Iridescent Manifold Ribbon with Smooth Gradient Reflections */}
         <mesh ref={innerRibbonRef} scale={1.2}>
           <torusKnotGeometry args={[1.05, 0.35, 256, 48, 2, 3]} />
           <meshPhysicalMaterial
-            color="#2a2e3d"
-            emissive="#0d101c"
+            color="#2d3244"
+            emissive="#121626"
             emissiveIntensity={0.25}
-            roughness={0.16}
-            metalness={0.75}
-            clearcoat={1.0}
-            clearcoatRoughness={0.06}
-            iridescence={1.0}
-            iridescenceIOR={1.6}
-            iridescenceThicknessRange={[140, 520]}
-            reflectivity={0.92}
+            roughness={0.36}
+            metalness={0.48}
+            clearcoat={0.65}
+            clearcoatRoughness={0.28}
+            iridescence={0.8}
+            iridescenceIOR={1.45}
+            iridescenceThicknessRange={[140, 480]}
+            reflectivity={0.85}
           />
         </mesh>
 
@@ -91,22 +91,11 @@ function IridescentSculpture() {
           <icosahedronGeometry args={[1, 1]} />
           <meshStandardMaterial
             color="#00f0ff"
-            emissive="#00f0ff"
-            emissiveIntensity={0.35}
             wireframe={true}
             transparent={true}
-            opacity={0.3}
+            opacity={0.14}
           />
         </mesh>
-
-        {/* Pulsing Luminous Mathematical Core Singularity */}
-        <pointLight color="#00f0ff" intensity={5.0} distance={7} position={[0, 0, 0]} />
-
-        {/* Multiple High-Intensity Spectral Rim Lights for Prismatic Reflections */}
-        <pointLight color="#00f0ff" intensity={6.0} distance={12} position={[3.5, 3.5, 3.5]} decay={2} />
-        <pointLight color="#ff007f" intensity={6.0} distance={12} position={[-3.5, -3.0, 3.0]} decay={2} />
-        <pointLight color="#ffea00" intensity={4.5} distance={11} position={[2.5, -3.5, -3.0]} decay={2} />
-        <pointLight color="#8a2be2" intensity={5.0} distance={11} position={[-3.0, 3.5, -3.0]} decay={2} />
 
         {/* Orbiting Multi-Spectral Coordinate Particles */}
         <points ref={particlesRef}>
@@ -125,10 +114,10 @@ function IridescentSculpture() {
             />
           </bufferGeometry>
           <pointsMaterial
-            size={0.048}
+            size={0.045}
             vertexColors={true}
             transparent={true}
-            opacity={0.85}
+            opacity={0.75}
             sizeAttenuation={true}
           />
         </points>
@@ -145,11 +134,17 @@ export function MathCenterpiece3D() {
         dpr={[1, 2]}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       >
-        <ambientLight intensity={1.4} color="#1b1f2e" />
-        <directionalLight position={[6, 9, 8]} intensity={3.5} color="#ffffff" />
-        <directionalLight position={[-8, -5, 6]} intensity={2.8} color="#00f0ff" />
-        <directionalLight position={[6, -8, -4]} intensity={2.8} color="#ff007f" />
-        <directionalLight position={[0, 10, -6]} intensity={2.2} color="#ffea00" />
+        {/* Smooth Gradient Sky & Ground Fill */}
+        <hemisphereLight skyColor="#00f0ff" groundColor="#ffaa00" intensity={2.0} />
+        <ambientLight intensity={1.2} color="#181c2c" />
+
+        {/* Broad Soft Directional Studio Lights for Voluptuous Gradients */}
+        <directionalLight position={[8, 12, 10]} intensity={2.8} color="#ffffff" />
+        <directionalLight position={[-10, 6, 8]} intensity={2.4} color="#00f0ff" />
+        <directionalLight position={[10, -8, -6]} intensity={2.2} color="#ff007f" />
+        <directionalLight position={[-8, -10, 6]} intensity={2.0} color="#ffaa00" />
+        <directionalLight position={[0, 10, -8]} intensity={1.8} color="#8a2be2" />
+
         <IridescentSculpture />
         <OrbitControls
           enableZoom={false}

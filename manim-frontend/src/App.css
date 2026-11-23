@@ -265,7 +265,7 @@ body {
 }
 
 .hero-index-tag {
-  color: var(--electric-chartreuse);
+  color: #ffaa00;
   font-weight: 700;
 }
 
@@ -395,7 +395,7 @@ body {
 
 .section-index-marker {
   font-family: var(--font-mono);
-  color: var(--electric-chartreuse);
+  color: #ffaa00;
   font-size: 0.8rem;
   font-weight: 700;
 }
@@ -1066,7 +1066,7 @@ body {
 .taxonomy-num {
   font-family: var(--font-mono);
   font-size: 0.9rem;
-  color: var(--iri-cyan);
+  color: #ffaa00;
   font-weight: 700;
   line-height: 1.3;
 }
@@ -1256,9 +1256,7 @@ body {
   font-family: var(--font-serif);
   font-size: 2.5rem;
   line-height: 1;
-  background: var(--gradient-iridescent);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: #ffaa00;
 }
 
 .pipeline-pulse-marker {
@@ -1684,8 +1682,8 @@ body {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #00f0ff, #ff007f);
-  box-shadow: 0 0 10px #00f0ff, 0 0 16px #ff007f;
+  background: #ffaa00;
+  box-shadow: 0 0 10px rgba(255, 170, 0, 0.85);
   pointer-events: none;
   z-index: 10001;
   will-change: transform;
@@ -1698,9 +1696,8 @@ body {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 1.5px solid transparent;
-  background: linear-gradient(#000, #000) padding-box, var(--gradient-iridescent) border-box;
-  box-shadow: 0 0 15px rgba(0, 240, 255, 0.35);
+  border: 1.5px solid rgba(255, 170, 0, 0.6);
+  box-shadow: 0 0 14px rgba(255, 170, 0, 0.25);
   pointer-events: none;
   z-index: 10000;
   display: flex;
@@ -1714,11 +1711,12 @@ body {
 }
 
 .custom-cursor-follower.hovered {
-  width: 54px;
-  height: 54px;
-  top: -27px;
-  left: -27px;
-  box-shadow: 0 0 24px rgba(0, 240, 255, 0.5), 0 0 35px rgba(255, 0, 127, 0.35);
+  width: 52px;
+  height: 52px;
+  top: -26px;
+  left: -26px;
+  border-color: #ffaa00;
+  box-shadow: 0 0 22px rgba(255, 170, 0, 0.45);
 }
 
 .custom-cursor-follower.with-text {
@@ -1727,11 +1725,11 @@ body {
   height: 28px;
   top: -14px;
   left: -34px;
-  padding: 0 0.8rem;
+  padding: 0 0.85rem;
   border-radius: 999px;
-  background: var(--gradient-iridescent);
+  background: #ffaa00;
   border: none;
-  box-shadow: 0 0 20px rgba(0, 240, 255, 0.5), 0 0 30px rgba(255, 0, 127, 0.35);
+  box-shadow: 0 0 18px rgba(255, 170, 0, 0.45);
 }
 
 .cursor-label-text {
@@ -1962,15 +1960,13 @@ body {
 }
 
 .bento-tag.accent {
-  color: var(--iri-cyan);
+  color: #ffaa00;
 }
 
 .bento-num {
   font-family: var(--font-serif);
   font-size: 1.8rem;
-  background: var(--gradient-iridescent);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: #ffaa00;
   line-height: 1;
 }
 
@@ -2069,9 +2065,7 @@ body {
 .launch-glyph {
   font-family: var(--font-serif);
   font-size: 2.8rem;
-  background: var(--gradient-iridescent);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: #ffaa00;
   margin-bottom: 0.5rem;
 }
 
