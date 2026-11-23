@@ -61,6 +61,19 @@ export function ConsolePage() {
   const [progress, setProgress] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [gmtTime, setGmtTime] = useState("");
+  const [agentModel, setAgentModel] = useState("mistral-large-4-1t-a52b");
+  const [agentProvider, setAgentProvider] = useState("NVIDIA NIM");
+
+  // Fetch AI Agent config from backend
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/api/config`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.model) setAgentModel(data.model);
+        if (data.provider) setAgentProvider(data.provider);
+      })
+      .catch(() => {});
+  }, []);
 
   // Clock
   useEffect(() => {
@@ -614,10 +627,13 @@ export function ConsolePage() {
         {/* Bottom Hardware Telemetry Strip */}
         <footer className="neu-bottom-strip">
           <div className="neu-bottom-item">
-            ENGINE: <strong>MANIM_CE v0.18</strong> · HEADLESS CLOUD DOCKER
+            AGENT: <strong>{agentModel.replace("mistralai/", "").toUpperCase()}</strong> · {agentProvider.toUpperCase()}
           </div>
           <div className="neu-bottom-item">
-            STORAGE: <strong>10-SLOT SYNCHRONIZED ROTATION</strong>
+            ENGINE: <strong>MANIM_CE v0.18</strong>
+          </div>
+          <div className="neu-bottom-item">
+            STORAGE: <strong>10-SLOT ROTATION</strong>
           </div>
           <div className="neu-bottom-item">
             STREAM: <strong>60FPS H.264 // 16:9 &amp; 9:16</strong>

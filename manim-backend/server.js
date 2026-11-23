@@ -14,9 +14,59 @@ app.use(express.json());
 // In-memory job store
 const jobs = {};
 
-// Health check
+// Dynamic AI Agent Configuration via OpenAI SDK
+function getAIClientConfig() {
+  const baseURL =
+    process.env.AI_BASE_URL ||
+    (process.env.NVIDIA_API_KEY
+      ? "https://integrate.api.nvidia.com/v1"
+      : process.env.OPENROUTER_API_KEY
+      ? "https://openrouter.ai/api/v1"
+      : "https://integrate.api.nvidia.com/v1");
+
+  const apiKey =
+    process.env.AI_API_KEY ||
+    process.env.NVIDIA_API_KEY ||
+    process.env.OPENROUTER_API_KEY ||
+    process.env.OPENAI_API_KEY;
+
+  let model = process.env.AI_MODEL || "mistralai/mistral-large-4-1t-a52b";
+  // Auto-prefix for NVIDIA API Catalog if user passes shorthand 'mistral-large-4-1t-a52b'
+  if (baseURL.includes("nvidia.com") && !model.includes("/")) {
+    model = `mistralai/${model}`;
+  }
+
+  const provider = baseURL.includes("nvidia.com")
+    ? "NVIDIA NIM"
+    : baseURL.includes("openrouter.ai")
+    ? "OpenRouter"
+    : baseURL.includes("api.openai.com")
+    ? "OpenAI"
+    : "Custom OpenAI-compatible";
+
+  return { baseURL, apiKey, model, provider };
+}
+
+// Health check & API inspection
 app.get("/", (req, res) => {
-  res.json({ ok: true, name: "Morphly API Gateway", version: "2.0.0" });
+  const { provider, model, baseURL } = getAIClientConfig();
+  res.json({
+    ok: true,
+    name: "Morphly API Gateway",
+    version: "2.0.0",
+    agent: { provider, model, baseURL },
+  });
+});
+
+// Dynamic AI Agent Configuration introspection
+app.get("/api/config", (req, res) => {
+  const { provider, model, baseURL, apiKey } = getAIClientConfig();
+  res.json({
+    provider,
+    model,
+    baseURL,
+    isConfigured: !!apiKey,
+  });
 });
 
 // Quality argument mapping
@@ -120,29 +170,40 @@ async function dispatchManimJob(jobId, manimCode, quality = "low") {
 // 1) Natural Language Generate Endpoint
 app.post("/api/generate", async (req, res) => {
   try {
-    const { prompt, aspectRatio = "16:9", quality = "low" } = req.body;
+    const { prompt, aspectRatio = "16:9", quality = "low", model: requestedModel } = req.body;
     if (!prompt) return res.status(400).json({ error: "Prompt required" });
 
-    if (!process.env.OPENROUTER_API_KEY) {
+    const config = getAIClientConfig();
+    const apiKey = config.apiKey;
+    const baseURL = config.baseURL;
+    let model = requestedModel || config.model;
+
+    if (baseURL.includes("nvidia.com") && !model.includes("/")) {
+      model = `mistralai/${model}`;
+    }
+
+    if (!apiKey) {
       return res.status(500).json({
-        error: "OPENROUTER_API_KEY is not configured in manim-backend/.env.",
+        error: "No AI API key configured. Please set NVIDIA_API_KEY, AI_API_KEY, or OPENROUTER_API_KEY in manim-backend/.env.",
       });
     }
 
     const jobId = `job_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    console.log(`[${jobId}] Formulating ManimCE AST using model '${model}' via ${baseURL} (${config.provider})`);
 
     const openai = new OpenAI({
-      apiKey: process.env.OPENROUTER_API_KEY,
-      baseURL: "https://openrouter.ai/api/v1",
+      apiKey,
+      baseURL,
     });
 
     const completion = await openai.chat.completions.create({
-      model: "openrouter/auto",
+      model,
       messages: [
         { role: "system", content: buildSystemPrompt(prompt, aspectRatio) },
         { role: "user", content: prompt },
       ],
-      max_tokens: 1200,
+      temperature: parseFloat(process.env.AI_TEMPERATURE || "0.2"),
+      max_tokens: parseInt(process.env.AI_MAX_TOKENS || "2048", 10),
     });
 
     let manimCode = completion.choices[0].message.content.trim();
@@ -152,11 +213,11 @@ app.post("/api/generate", async (req, res) => {
       .replace(/\n?```$/, "")
       .trim();
 
-    console.log(`[${jobId}] Clean generated Manim code:\n`, manimCode);
+    console.log(`[${jobId}] Clean generated Manim code (${manimCode.length} chars)`);
 
     await dispatchManimJob(jobId, manimCode, quality);
 
-    res.json({ jobId, code: manimCode });
+    res.json({ jobId, code: manimCode, model, provider: config.provider });
   } catch (err) {
     console.error("Generate error:", err);
     res.status(500).json({ error: err.message });
