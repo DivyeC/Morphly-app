@@ -18,15 +18,11 @@ export function LandingPage() {
           <Link to="/" className="brand-lockup">
             <span className="brand-glyph">∿</span>
             <span className="brand-title">MORPHLY</span>
-            <span className="brand-sub">ATELIER // 2.0</span>
+            <span className="brand-sub">STUDIO // 2.0</span>
           </Link>
         </div>
 
         <div className="navbar-center">
-          <div className="telemetry-pill">
-            <span className="pulse-dot" />
-            <span className="telemetry-text">NODE ACTIVE // MANIM_CE v0.18</span>
-          </div>
           <span className="landing-nav-tag">PUBLICATION-GRADE ANIMATION ENGINE</span>
         </div>
 
@@ -114,7 +110,7 @@ export function LandingPage() {
       <footer className="colophon-footer">
         <div className="footer-top-row">
           <div className="footer-brand-column">
-            <span className="footer-logo">MORPHLY // ATELIER 2.0</span>
+            <span className="footer-logo">MORPHLY // STUDIO 2.0</span>
             <p className="footer-tagline">
               Autonomous mathematical animation synthesis engineered for researchers, educators, and creators.
             </p>
@@ -143,7 +139,7 @@ export function LandingPage() {
 
         <div className="footer-bottom-row">
           <span className="footer-copyright">
-            © {new Date().getFullYear()} MORPHLY ATELIER. ALL SPECIMENS SYNCHRONIZED.
+            © {new Date().getFullYear()} MORPHLY STUDIO. ALL SPECIMENS SYNCHRONIZED.
           </span>
           <span className="footer-build">
             ROUTING // MULTI-PAGE HIGH-CRAFT ARCHITECTURE

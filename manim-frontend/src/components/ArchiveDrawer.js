@@ -44,7 +44,7 @@ export function ArchiveDrawer({ isOpen, onClose, history, onLoadSpecimen }) {
               <span className="empty-glyph">∅</span>
               <p className="empty-title">Vault Empty</p>
               <span className="empty-sub">
-                Formulate an animation prompt in the atelier. Your rendered MP4s and Manim scripts will materialize here.
+                Formulate an animation prompt in the studio. Your rendered MP4s and Manim scripts will materialize here.
               </span>
             </div>
           ) : (

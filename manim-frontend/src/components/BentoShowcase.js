@@ -21,7 +21,7 @@ export function BentoShowcase() {
         <TiltCard
           className="bento-card card-wide"
           cursorLabel="GEOMETRY"
-          maxTilt={8}
+          maxTilt={4}
         >
           <div className="bento-card-top">
             <span className="bento-tag">DUAL-RATIO PROJECTION</span>
@@ -49,7 +49,7 @@ export function BentoShowcase() {
         <TiltCard
           className="bento-card"
           cursorLabel="CODE STUDIO"
-          maxTilt={12}
+          maxTilt={4}
         >
           <div className="bento-card-top">
             <span className="bento-tag">AST SYNTHESIS</span>
@@ -63,7 +63,7 @@ export function BentoShowcase() {
             <div className="code-line indent">self.play(Create(curve))</div>
           </div>
 
-          <h3 className="bento-title">In-Browser Code Atelier</h3>
+          <h3 className="bento-title">In-Browser Code Studio</h3>
           <p className="bento-desc">
             Directly inspect, edit, and re-compile generated ManimCE scripts with one click without re-prompting the AI.
           </p>
@@ -73,7 +73,7 @@ export function BentoShowcase() {
         <TiltCard
           className="bento-card"
           cursorLabel="ROTATION"
-          maxTilt={12}
+          maxTilt={4}
         >
           <div className="bento-card-top">
             <span className="bento-tag">STREAM CDN</span>
@@ -97,7 +97,7 @@ export function BentoShowcase() {
         <TiltCard
           className="bento-card card-accent"
           cursorLabel="LAUNCH"
-          maxTilt={10}
+          maxTilt={4}
         >
           <div className="bento-card-top">
             <span className="bento-tag accent">CONSOLE WORKSPACE</span>
@@ -106,7 +106,7 @@ export function BentoShowcase() {
 
           <div className="launch-card-content">
             <span className="launch-glyph">∿</span>
-            <h3 className="bento-title">Step Inside the Atelier</h3>
+            <h3 className="bento-title">Step Inside the Studio</h3>
             <p className="bento-desc">
               Formulate your mathematical thesis in plain English and watch cloud runners compile 60fps vector animations in real time.
             </p>

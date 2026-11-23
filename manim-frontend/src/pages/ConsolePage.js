@@ -3,7 +3,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ArchiveDrawer } from "../components/ArchiveDrawer";
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:8000";
-const STORAGE_KEY = "morphly_atelier_specimens_v2";
+const STORAGE_KEY = "morphly_studio_specimens_v2";
+const LEGACY_STORAGE_KEY = "morphly_atelier_specimens_v2";
 
 const INSPIRATION_CHIPS = [
   {
@@ -80,7 +81,7 @@ export function ConsolePage() {
   // Read history
   useEffect(() => {
     try {
-      const stored = localStorage.getItem(STORAGE_KEY);
+      const stored = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
       if (stored) setHistory(JSON.parse(stored));
     } catch (e) {
       console.warn("Could not read archive storage:", e);

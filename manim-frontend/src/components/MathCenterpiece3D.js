@@ -67,44 +67,46 @@ function IridescentSculpture() {
 
   return (
     <group ref={groupRef}>
-      <Float speed={2.2} rotationIntensity={0.5} floatIntensity={0.7}>
+      <Float speed={2.0} rotationIntensity={0.4} floatIntensity={0.6}>
         {/* Core Liquid Chrome Iridescent Manifold Ribbon */}
-        <mesh ref={innerRibbonRef} scale={1.15}>
-          <torusKnotGeometry args={[1.05, 0.32, 220, 36, 2, 3]} />
+        <mesh ref={innerRibbonRef} scale={1.2}>
+          <torusKnotGeometry args={[1.05, 0.35, 256, 48, 2, 3]} />
           <meshPhysicalMaterial
-            color="#050508"
-            roughness={0.06}
-            metalness={0.92}
+            color="#2a2e3d"
+            emissive="#0d101c"
+            emissiveIntensity={0.25}
+            roughness={0.16}
+            metalness={0.75}
             clearcoat={1.0}
-            clearcoatRoughness={0.05}
+            clearcoatRoughness={0.06}
             iridescence={1.0}
-            iridescenceIOR={1.45}
-            iridescenceThicknessRange={[120, 480]}
-            reflectivity={0.95}
+            iridescenceIOR={1.6}
+            iridescenceThicknessRange={[140, 520]}
+            reflectivity={0.92}
           />
         </mesh>
 
-        {/* Secondary Outer Curving Glass Ribbon with Spectral Fringes */}
-        <mesh ref={outerFlowRef} scale={1.65}>
-          <torusGeometry args={[1.1, 0.04, 32, 100]} />
-          <meshPhysicalMaterial
-            color="#ffffff"
-            roughness={0.02}
-            transmission={0.95}
-            thickness={1.5}
-            ior={1.6}
-            iridescence={1.0}
-            iridescenceIOR={1.5}
+        {/* Concentric Geometric Mathematical Coordinate Cage */}
+        <mesh ref={outerFlowRef} scale={1.6}>
+          <icosahedronGeometry args={[1, 1]} />
+          <meshStandardMaterial
+            color="#00f0ff"
+            emissive="#00f0ff"
+            emissiveIntensity={0.35}
+            wireframe={true}
             transparent={true}
-            opacity={0.7}
+            opacity={0.3}
           />
         </mesh>
 
-        {/* Multiple Spectral Rim Lights (Cyan, Magenta, Gold, Amber) for Prismatic Reflections */}
-        <pointLight color="#00f0ff" intensity={4.5} distance={10} position={[3, 3, 4]} decay={2} />
-        <pointLight color="#ff007f" intensity={5.0} distance={10} position={[-3.5, -2.5, 3]} decay={2} />
-        <pointLight color="#ffea00" intensity={3.5} distance={9} position={[2, -3, -2]} decay={2} />
-        <pointLight color="#8a2be2" intensity={4.0} distance={9} position={[-2, 3, -3]} decay={2} />
+        {/* Pulsing Luminous Mathematical Core Singularity */}
+        <pointLight color="#00f0ff" intensity={5.0} distance={7} position={[0, 0, 0]} />
+
+        {/* Multiple High-Intensity Spectral Rim Lights for Prismatic Reflections */}
+        <pointLight color="#00f0ff" intensity={6.0} distance={12} position={[3.5, 3.5, 3.5]} decay={2} />
+        <pointLight color="#ff007f" intensity={6.0} distance={12} position={[-3.5, -3.0, 3.0]} decay={2} />
+        <pointLight color="#ffea00" intensity={4.5} distance={11} position={[2.5, -3.5, -3.0]} decay={2} />
+        <pointLight color="#8a2be2" intensity={5.0} distance={11} position={[-3.0, 3.5, -3.0]} decay={2} />
 
         {/* Orbiting Multi-Spectral Coordinate Particles */}
         <points ref={particlesRef}>
@@ -139,12 +141,15 @@ export function MathCenterpiece3D() {
   return (
     <div className="math-3d-container" data-cursor="DRAG">
       <Canvas
-        camera={{ position: [0, 0, 5.0], fov: 46 }}
+        camera={{ position: [0, 0, 4.8], fov: 46 }}
         dpr={[1, 2]}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       >
-        <ambientLight intensity={0.4} color="#0d0818" />
-        <directionalLight position={[5, 8, 5]} intensity={1.5} color="#ffffff" />
+        <ambientLight intensity={1.4} color="#1b1f2e" />
+        <directionalLight position={[6, 9, 8]} intensity={3.5} color="#ffffff" />
+        <directionalLight position={[-8, -5, 6]} intensity={2.8} color="#00f0ff" />
+        <directionalLight position={[6, -8, -4]} intensity={2.8} color="#ff007f" />
+        <directionalLight position={[0, 10, -6]} intensity={2.2} color="#ffea00" />
         <IridescentSculpture />
         <OrbitControls
           enableZoom={false}

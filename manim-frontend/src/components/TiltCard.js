@@ -3,7 +3,7 @@ import React, { useState, useRef } from "react";
 export function TiltCard({
   children,
   className = "",
-  maxTilt = 12,
+  maxTilt = 4,
   cursorLabel,
   onClick,
   style = {},
@@ -25,12 +25,12 @@ export function TiltCard({
     const rotateY = ((x - centerX) / centerX) * maxTilt;
 
     setTransformStyle(
-      `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale3d(1.02, 1.02, 1.02)`
+      `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale3d(1.006, 1.006, 1.006)`
     );
 
     const glareX = (x / rect.width) * 100;
     const glareY = (y / rect.height) * 100;
-    setGlareStyle({ opacity: 1, x: glareX, y: glareY });
+    setGlareStyle({ opacity: 0.25, x: glareX, y: glareY });
   };
 
   const handleMouseLeave = () => {
@@ -57,7 +57,7 @@ export function TiltCard({
         className="tilt-card-glare"
         style={{
           opacity: glareStyle.opacity,
-          background: `radial-gradient(circle at ${glareStyle.x}% ${glareStyle.y}%, rgba(0, 240, 255, 0.22) 0%, rgba(255, 0, 127, 0.16) 35%, rgba(255, 234, 0, 0.12) 65%, transparent 75%)`,
+          background: `radial-gradient(circle at ${glareStyle.x}% ${glareStyle.y}%, rgba(255, 255, 255, 0.08) 0%, rgba(0, 240, 255, 0.05) 40%, transparent 65%)`,
         }}
       />
       {children}

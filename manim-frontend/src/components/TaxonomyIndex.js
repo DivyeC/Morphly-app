@@ -51,7 +51,7 @@ export function TaxonomyIndex({ onSelectPrompt }) {
         </div>
         <h2 className="section-headline">Curated Generative Disciplines</h2>
         <p className="section-description">
-          Hover over any discipline to examine mathematical geometry. Click any formulation to inject it directly into the Atelier workspace.
+          Hover over any discipline to examine mathematical geometry. Click any formulation to inject it directly into the Studio workspace.
         </p>
       </div>
 
