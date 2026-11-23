@@ -115,7 +115,6 @@ export function MathCenterpiece3D() {
         dpr={[1, 2]}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       >
-        <color attach="background" args={["transparent"]} />
         <ambientLight intensity={0.7} />
         <directionalLight position={[10, 10, 5]} intensity={1.8} color="#ffffff" />
         <directionalLight position={[-10, -10, -5]} intensity={1.0} color="#ccff00" />
@@ -127,11 +126,6 @@ export function MathCenterpiece3D() {
           rotateSpeed={0.8}
         />
       </Canvas>
-
-      <div className="math-3d-badge">
-        <span className="badge-dot" />
-        <span>INTERACTIVE MANIFOLD // ROTATE VIA POINTER</span>
-      </div>
     </div>
   );
 }
