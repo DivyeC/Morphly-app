@@ -2,203 +2,314 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const axios = require("axios");
-const { HfInference } = require("@huggingface/inference");
 const { Octokit } = require("@octokit/rest");
 const OpenAI = require("openai");
 
 const app = express();
 const PORT = process.env.PORT || 8000;
 
-app.use(cors({ origin: ["http://localhost:3000", "http://localhost:3001","https://front-end-production-1019.up.railway.app",  "https://morphly-app-production-front.up.railway.app"] }));
+app.use(cors({ origin: ["http://localhost:3000", "http://localhost:3001", "https://front-end-production-1019.up.railway.app", "https://morphly-app-production-front.up.railway.app"] }));
 app.use(express.json());
 
-// in-memory job store
+// In-memory job store
 const jobs = {};
 
-// health check
+// Health check
 app.get("/", (req, res) => {
-  res.json({ ok: true });
+  res.json({ ok: true, name: "Morphly API Gateway", version: "2.0.0" });
 });
 
-// 1) generate endpoint
+// Quality argument mapping
+function getQualityFlag(quality) {
+  switch (quality) {
+    case "high":
+    case "1080p":
+      return "-qh";
+    case "medium":
+    case "720p":
+      return "-qm";
+    case "low":
+    case "480p":
+    default:
+      return "-ql";
+  }
+}
+
+// Format system prompt for ManimCE
+function buildSystemPrompt(prompt, aspectRatio = "16:9") {
+  const isVertical = aspectRatio === "9:16";
+  const verticalConfig = isVertical
+    ? `\nconfig.pixel_width = 1080\nconfig.pixel_height = 1920\nconfig.frame_width = 9.0\nconfig.frame_height = 16.0\n`
+    : "";
+
+  return `Write COMPLETE, BEAUTIFUL, VALID Manim Community Edition (ManimCE v0.18+) Python code.
+Animation Goal: "${prompt}"
+
+STRICT RULES:
+1. MUST start with:
+from manim import *
+${verticalConfig}
+2. MUST define scene class:
+class Main(Scene):
+    def construct(self):
+        # animation logic
+
+3. MANIM COMMUNITY EDITION SYNTAX ONLY:
+- Use Create(mobject) — NEVER ShowCreation (deprecated)
+- Use MathTex(r"...") for LaTeX formulas — NEVER TexMobject (deprecated)
+- Use Text("...") for plain text — NEVER TextMobject (deprecated)
+- Use Transform() or ReplacementTransform()
+- Use FadeIn(), FadeOut()
+- Use Write() for text animations
+- Ensure text and equations fit on screen (${isVertical ? 'keep font_size around 36 and bounds tight within width 8' : 'font_size 40-48'})
+- Use aesthetic 3Blue1Brown colors: BLUE, TEAL, YELLOW, GREEN, RED, GOLD, PURPLE, ORANGE, WHITE
+- Always end with self.wait(1)
+
+OUTPUT ONLY PURE EXECUTABLE PYTHON CODE. NO MARKDOWN, NO EXPLANATIONS.`;
+}
+
+// Helper: Dispatch render to GitHub
+async function dispatchManimJob(jobId, manimCode, quality = "low") {
+  const scriptPath = `generated/${jobId}.py`;
+  const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
+  const renderArg = getQualityFlag(quality);
+  const workflowId = process.env.GITHUB_WORKFLOW || "render-manim.yml";
+
+  // 1) Commit Python script
+  const commitRes = await octokit.rest.repos.createOrUpdateFileContents({
+    owner: process.env.GITHUB_OWNER,
+    repo: process.env.GITHUB_REPO,
+    path: scriptPath,
+    message: `Add Manim script for ${jobId}`,
+    content: Buffer.from(manimCode).toString("base64"),
+  });
+
+  const commitSha = commitRes.data.commit ? commitRes.data.commit.sha : null;
+  const dispatchTime = Date.now();
+
+  // 2) Trigger GitHub Actions workflow
+  await octokit.rest.actions.createWorkflowDispatch({
+    owner: process.env.GITHUB_OWNER,
+    repo: process.env.GITHUB_REPO,
+    workflow_id: workflowId,
+    ref: "main",
+    inputs: {
+      source_file: scriptPath,
+      scene_names: "Main",
+      render_args: renderArg,
+    },
+  });
+
+  // 3) Store job in memory
+  jobs[jobId] = {
+    status: "running",
+    stage: "triggering",
+    videoUrl: null,
+    error: null,
+    code: manimCode,
+    ghRunId: null,
+    commitSha: commitSha,
+    dispatchTime: dispatchTime,
+    ghRepo: `${process.env.GITHUB_OWNER}/${process.env.GITHUB_REPO}`,
+  };
+
+  // 4) Background track
+  trackJobWorkflow(jobId);
+}
+
+// 1) Natural Language Generate Endpoint
 app.post("/api/generate", async (req, res) => {
   try {
-    const { prompt } = req.body;
+    const { prompt, aspectRatio = "16:9", quality = "low" } = req.body;
     if (!prompt) return res.status(400).json({ error: "Prompt required" });
+
+    if (!process.env.OPENROUTER_API_KEY) {
+      return res.status(500).json({
+        error: "OPENROUTER_API_KEY is not configured in manim-backend/.env.",
+      });
+    }
 
     const jobId = `job_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
-    // STEP 1: OpenRouter → generate Manim code
     const openai = new OpenAI({
       apiKey: process.env.OPENROUTER_API_KEY,
-      baseURL: 'https://openrouter.ai/api/v1',
+      baseURL: "https://openrouter.ai/api/v1",
     });
 
     const completion = await openai.chat.completions.create({
       model: "openrouter/auto",
       messages: [
-        { role: "system", content: `Write COMPLETE valid Manim Python code. 
-MUST start with: from manim import *
-Then: class Main(Scene):
-    def construct(self):
-        # your animation for: "${prompt}"
-
-NO markdown. NO explanations. ONLY pure executable Python code. Make sure to close any open brackets , no syntax errors. Always write code for Manim Community Edition (ManimCE).
-Do not use TextMobject or TexMobject (these are deprecated). Use Text() for plain text and Tex() for LaTeX math.` },
-        { role: "user", content: prompt }
+        { role: "system", content: buildSystemPrompt(prompt, aspectRatio) },
+        { role: "user", content: prompt },
       ],
-      max_tokens: 600,
+      max_tokens: 1200,
     });
 
     let manimCode = completion.choices[0].message.content.trim();
-
-    // Strip markdown codeblocks
+    // Strip markdown code fences if present
     manimCode = manimCode
-      .replace(/^```(?:python|py|)?\s*\n?/, '')
-      .replace(/\n?```$/, '')
+      .replace(/^```(?:python|py|)?\s*\n?/, "")
+      .replace(/\n?```$/, "")
       .trim();
 
-    console.log("Clean code:", manimCode);
+    console.log(`[${jobId}] Clean generated Manim code:\n`, manimCode);
 
-    const scriptPath = `generated/${jobId}.py`;
+    await dispatchManimJob(jobId, manimCode, quality);
 
-    // STEP 2: Write code to GitHub repo
-    const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
-    await octokit.rest.repos.createOrUpdateFileContents({
-      owner: process.env.GITHUB_OWNER,
-      repo: process.env.GITHUB_REPO,
-      path: scriptPath,
-      message: `Add Manim script for ${jobId}`,
-      content: Buffer.from(manimCode).toString("base64"),
-    });
-
-    // STEP 3: Trigger GitHub Actions workflow
-    await octokit.rest.actions.createWorkflowDispatch({
-      owner: process.env.GITHUB_OWNER,
-      repo: process.env.GITHUB_REPO,
-      workflow_id: 220414432,
-      ref: "main",
-      inputs: {
-        source_file: scriptPath,
-        scene_names: "Main",
-      },
-    });
-
-    // STEP 4: Store job data (no runId yet — createWorkflowDispatch returns 204 No Content)
-    jobs[jobId] = {
-      status: "running",
-      videoUrl: null,
-      error: null,
-      ghRunId: null,
-      ghRepo: `${process.env.GITHUB_OWNER}/${process.env.GITHUB_REPO}`,
-    };
-
-    // Wait 5 seconds then fetch the latest run ID
-    setTimeout(async () => {
-      try {
-        const runs = await octokit.rest.actions.listWorkflowRuns({
-          owner: process.env.GITHUB_OWNER,
-          repo: process.env.GITHUB_REPO,
-          workflow_id: 220414432,
-          per_page: 1,
-        });
-        jobs[jobId].ghRunId = runs.data.workflow_runs[0].id;
-        pollWorkflowStatus(jobId);
-      } catch (e) {
-        jobs[jobId].status = "error";
-        jobs[jobId].error = e.message;
-      }
-    }, 5000);
-
-    res.json({ jobId });
+    res.json({ jobId, code: manimCode });
   } catch (err) {
-    console.error(err);
+    console.error("Generate error:", err);
     res.status(500).json({ error: err.message });
   }
 });
 
-// 2) status endpoint
-app.get("/api/status/:jobId", async (req, res) => {
+// 2) Custom / Edited Code Render Endpoint
+app.post("/api/render-custom", async (req, res) => {
+  try {
+    const { code, quality = "low" } = req.body;
+    if (!code) return res.status(400).json({ error: "Python code required" });
+
+    const jobId = `job_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    await dispatchManimJob(jobId, code.trim(), quality);
+
+    res.json({ jobId, code });
+  } catch (err) {
+    console.error("Render custom error:", err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 3) Status Endpoint
+app.get("/api/status/:jobId", (req, res) => {
   const { jobId } = req.params;
   const job = jobs[jobId];
   if (!job) {
     return res.status(404).json({ status: "error", message: "Job not found" });
   }
 
-  if (job.status === "running") {
-    try {
-      await pollWorkflowStatus(jobId);
-    } catch (e) {
-      // ignore errors, job object already has last known status
-    }
-  }
-
   res.json({
     status: job.status,
+    stage: job.stage || "",
     videoUrl: job.videoUrl,
+    code: job.code || "",
     message: job.error,
   });
 });
 
-// Poll GitHub workflow status
-async function pollWorkflowStatus(jobId) {
+// Accurate workflow runner tracking
+async function trackJobWorkflow(jobId) {
   const job = jobs[jobId];
-  if (!job || !job.ghRunId) return;
+  if (!job) return;
 
   const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
+  const [owner, repo] = job.ghRepo.split("/");
+  const workflowId = process.env.GITHUB_WORKFLOW || "render-manim.yml";
 
-  const poll = async () => {
-    try {
-      const run = await octokit.rest.actions.getWorkflowRun({
-        owner: job.ghRepo.split("/")[0],
-        repo: job.ghRepo.split("/")[1],
-        run_id: job.ghRunId,
-      });
+  try {
+    let runId = null;
+    const findStartTime = Date.now();
+    const findTimeoutMs = 60000;
 
-      if (run.data.status === "completed") {
-        if (run.data.conclusion === "success") {
-          const artifacts = await octokit.rest.actions.listWorkflowRunArtifacts({
-            owner: job.ghRepo.split("/")[0],
-            repo: job.ghRepo.split("/")[1],
-            run_id: job.ghRunId,
-          });
+    job.stage = "waiting_for_runner";
+    console.log(`[${jobId}] Waiting for workflow run to start...`);
 
-          console.log("ALL ARTIFACTS:", artifacts.data.artifacts.map(a => a.name));
+    while (!runId && Date.now() - findStartTime < findTimeoutMs) {
+      await new Promise((r) => setTimeout(r, 4000));
+      try {
+        const runs = await octokit.rest.actions.listWorkflowRuns({
+          owner,
+          repo,
+          workflow_id: workflowId,
+          per_page: 5,
+        });
 
-          const videoArtifact = artifacts.data.artifacts.find(a => a.name.includes("manim"));
-          if (videoArtifact) {
+        const matchedRun = runs.data.workflow_runs.find((r) => {
+          const matchesSha = job.commitSha && r.head_sha === job.commitSha;
+          const isAfterDispatch =
+            new Date(r.created_at).getTime() >= job.dispatchTime - 4000;
+          return matchesSha || (isAfterDispatch && r.event === "workflow_dispatch");
+        });
+
+        if (matchedRun) {
+          runId = matchedRun.id;
+          job.ghRunId = runId;
+          console.log(`[${jobId}] Matched workflow run ID: ${runId}`);
+          break;
+        }
+      } catch (e) {
+        console.warn(`[${jobId}] Retrying find run: ${e.message}`);
+      }
+    }
+
+    if (!runId) {
+      job.status = "error";
+      job.error = "Workflow run did not start within 60 seconds.";
+      return;
+    }
+
+    job.stage = "rendering";
+    const pollStartTime = Date.now();
+    const pollTimeoutMs = 360000; // 6 minutes max
+
+    while (Date.now() - pollStartTime < pollTimeoutMs) {
+      await new Promise((r) => setTimeout(r, 4000));
+      try {
+        const run = await octokit.rest.actions.getWorkflowRun({
+          owner,
+          repo,
+          run_id: runId,
+        });
+
+        console.log(`[${jobId}] Run ${runId} status: ${run.data.status}, conclusion: ${run.data.conclusion}`);
+
+        if (run.data.status === "completed") {
+          if (run.data.conclusion === "success") {
+            job.stage = "publishing";
+            console.log(`[${jobId}] Render succeeded! Verifying GitHub Pages deployment...`);
+
+            const jobVideoUrl = `https://${owner}.github.io/${repo}/videos/${jobId}.mp4`;
+            const latestVideoUrl = `https://${owner}.github.io/${repo}/videos/latest.mp4?ts=${Date.now()}`;
+
+            let isReady = false;
+            for (let attempt = 0; attempt < 10; attempt++) {
+              await new Promise((r) => setTimeout(r, 5000));
+              try {
+                const head = await axios.head(jobVideoUrl, { timeout: 4000 });
+                if (head.status === 200) {
+                  isReady = true;
+                  console.log(`[${jobId}] Confirmed unique video URL is live: ${jobVideoUrl}`);
+                  break;
+                }
+              } catch (e) {
+                console.log(`[${jobId}] Awaiting GitHub Pages deployment (${attempt + 1}/10)...`);
+              }
+            }
+
             job.status = "done";
-            job.videoUrl = `https://${process.env.GITHUB_OWNER}.github.io/${process.env.GITHUB_REPO}/videos/latest.mp4`;
-            console.log("VIDEO URL:", job.videoUrl);
+            job.videoUrl = isReady ? jobVideoUrl : latestVideoUrl;
+            return;
           } else {
             job.status = "error";
-            job.error = "No video artifact found";
+            job.error = `Workflow failed with conclusion: ${run.data.conclusion}`;
+            return;
           }
-        } else {
-          job.status = "error";
-          job.error = `Workflow failed: ${run.data.conclusion}`;
         }
+      } catch (err) {
+        console.warn(`[${jobId}] Status poll error: ${err.message}`);
       }
-    } catch (err) {
+    }
+
+    if (job.status === "running") {
       job.status = "error";
-      job.error = `Poll error: ${err.message}`;
+      job.error = "Workflow timed out after 6 minutes.";
     }
-  };
-
-  // Poll every 10 seconds until done
-  const interval = setInterval(poll, 10000);
-  poll(); // immediate check
-
-  const checkDone = () => {
-    if (job.status !== "running") {
-      clearInterval(interval);
-    } else {
-      setTimeout(checkDone, 5000);
-    }
-  };
-  checkDone();
+  } catch (fatalErr) {
+    console.error(`[${jobId}] Fatal tracking error:`, fatalErr);
+    job.status = "error";
+    job.error = fatalErr.message;
+  }
 }
 
 app.listen(PORT, () => {
-  console.log(`Backend listening on http://localhost:${PORT}`);
+  console.log(`Morphly Backend v2.0 listening on http://localhost:${PORT}`);
 });
