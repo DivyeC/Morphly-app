@@ -57,7 +57,7 @@ export function TiltCard({
         className="tilt-card-glare"
         style={{
           opacity: glareStyle.opacity,
-          background: `radial-gradient(circle at ${glareStyle.x}% ${glareStyle.y}%, rgba(204, 255, 0, 0.12), transparent 60%)`,
+          background: `radial-gradient(circle at ${glareStyle.x}% ${glareStyle.y}%, rgba(0, 240, 255, 0.22) 0%, rgba(255, 0, 127, 0.16) 35%, rgba(255, 234, 0, 0.12) 65%, transparent 75%)`,
         }}
       />
       {children}
