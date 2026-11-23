@@ -2173,3 +2173,590 @@ body {
     align-items: flex-start;
   }
 }
+
+
+/* ==========================================================================
+   NEUMORPHIC VIEWPORT FRAME & HARDWARE TERMINAL DECK (/console)
+   ========================================================================== */
+
+:root {
+  --neu-green-bezel: #ccff00;
+  --neu-green-glow: rgba(204, 255, 0, 0.35);
+  --neu-base: #171a21;
+  --neu-base-light: #1c2029;
+  --neu-dark-well: #12141a;
+  --neu-shadow-dark: rgba(0, 0, 0, 0.7);
+  --neu-shadow-light: rgba(255, 255, 255, 0.045);
+  --neu-text-primary: #eae6df;
+  --neu-text-muted: #888d99;
+}
+
+/* 1. Full-Viewport Green Outer Bezel Frame */
+.neu-viewport-bezel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  background-color: var(--neu-green-bezel);
+  padding: 14px;
+  overflow: hidden;
+  z-index: 50;
+  box-sizing: border-box;
+}
+
+/* 2. Softly Rounded Inner Hardware Deck */
+.neu-terminal-deck {
+  width: 100%;
+  height: 100%;
+  background-color: var(--neu-base);
+  border-radius: 24px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8),
+              0 0 30px var(--neu-green-glow);
+}
+
+/* Neumorphic Shadow Primitives */
+.neu-raised {
+  background-color: var(--neu-base);
+  box-shadow: 6px 6px 16px var(--neu-shadow-dark),
+              -5px -5px 14px var(--neu-shadow-light);
+  border-radius: 18px;
+}
+
+.neu-raised-sm {
+  background-color: var(--neu-base);
+  box-shadow: 4px 4px 10px var(--neu-shadow-dark),
+              -3px -3px 8px var(--neu-shadow-light);
+  border-radius: 12px;
+}
+
+.neu-inset {
+  background-color: var(--neu-dark-well);
+  box-shadow: inset 4px 4px 10px var(--neu-shadow-dark),
+              inset -3px -3px 8px var(--neu-shadow-light);
+  border-radius: 14px;
+}
+
+.neu-pill-btn {
+  background-color: var(--neu-base);
+  box-shadow: 4px 4px 10px var(--neu-shadow-dark),
+              -3px -3px 8px var(--neu-shadow-light);
+  border: none;
+  border-radius: 999px;
+  color: var(--neu-text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.55rem 1.2rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.neu-pill-btn:hover {
+  color: var(--neu-green-bezel);
+  box-shadow: 5px 5px 12px var(--neu-shadow-dark),
+              -4px -4px 10px var(--neu-shadow-light);
+}
+
+.neu-pill-btn:active, .neu-pill-btn.active {
+  box-shadow: inset 3px 3px 8px var(--neu-shadow-dark),
+              inset -2px -2px 6px var(--neu-shadow-light);
+  color: var(--neu-green-bezel);
+  transform: translateY(1px);
+}
+
+/* Neumorphic Top Bar */
+.neu-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.9rem 1.8rem;
+  background-color: var(--neu-base);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.4);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  z-index: 10;
+  flex-shrink: 0;
+}
+
+.neu-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.neu-topbar-center {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.neu-led-monitor {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.9rem;
+  background-color: var(--neu-dark-well);
+  box-shadow: inset 2px 2px 6px var(--neu-shadow-dark),
+              inset -2px -2px 6px var(--neu-shadow-light);
+  border-radius: 999px;
+}
+
+.neu-led-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--neu-green-bezel);
+  box-shadow: 0 0 10px var(--neu-green-bezel);
+  animation: pulseNode 2s infinite ease-in-out;
+}
+
+.neu-led-text {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--neu-green-bezel);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.neu-clock {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--neu-text-muted);
+}
+
+.neu-brand-badge {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--neu-text-primary);
+}
+
+/* Main Console Split Workspace */
+.neu-workspace-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 1.5rem;
+  padding: 1.5rem 1.8rem;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* Left & Right Neumorphic Panes */
+.neu-pane-column {
+  display: flex;
+  flex-direction: column;
+  padding: 1.6rem;
+  overflow-y: auto;
+  max-height: 100%;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(204, 255, 0, 0.25) var(--neu-dark-well);
+}
+
+.neu-pane-column::-webkit-scrollbar {
+  width: 6px;
+}
+
+.neu-pane-column::-webkit-scrollbar-track {
+  background: var(--neu-dark-well);
+  border-radius: 4px;
+}
+
+.neu-pane-column::-webkit-scrollbar-thumb {
+  background: rgba(204, 255, 0, 0.3);
+  border-radius: 4px;
+}
+
+.neu-pane-column::-webkit-scrollbar-thumb:hover {
+  background: var(--neu-green-bezel);
+}
+
+.neu-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 0.8rem;
+  margin-bottom: 1.2rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.neu-panel-title {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--neu-text-primary);
+}
+
+.neu-panel-sub {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--neu-green-bezel);
+}
+
+/* Neumorphic Inspiration Chips */
+.neu-chips-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.2rem;
+}
+
+.neu-chip {
+  background-color: var(--neu-base);
+  box-shadow: 3px 3px 8px var(--neu-shadow-dark),
+              -2px -2px 6px var(--neu-shadow-light);
+  border: none;
+  border-radius: 8px;
+  color: var(--neu-text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 0.45rem 0.75rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.neu-chip:hover:not(:disabled) {
+  color: var(--neu-text-primary);
+  box-shadow: 4px 4px 10px var(--neu-shadow-dark),
+              -3px -3px 8px var(--neu-shadow-light);
+}
+
+.neu-chip:active {
+  box-shadow: inset 2px 2px 6px var(--neu-shadow-dark),
+              inset -2px -2px 6px var(--neu-shadow-light);
+  color: var(--neu-green-bezel);
+}
+
+/* Neumorphic Recessed Form Elements */
+.neu-input-well {
+  background-color: var(--neu-dark-well);
+  box-shadow: inset 4px 4px 12px var(--neu-shadow-dark),
+              inset -3px -3px 8px var(--neu-shadow-light);
+  border-radius: 16px;
+  padding: 1rem;
+  margin-bottom: 1.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.02);
+}
+
+.neu-input-top {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.neu-input-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--neu-text-muted);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.neu-input-count {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--neu-green-bezel);
+}
+
+.neu-textarea {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--neu-text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  line-height: 1.6;
+  resize: vertical;
+  min-height: 105px;
+}
+
+.neu-textarea::placeholder {
+  color: rgba(136, 141, 153, 0.6);
+}
+
+/* Neumorphic Dials */
+.neu-dials-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  margin-bottom: 1.4rem;
+}
+
+.neu-dial-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.neu-dial-label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--neu-text-muted);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.neu-dial-track {
+  background-color: var(--neu-dark-well);
+  box-shadow: inset 3px 3px 8px var(--neu-shadow-dark),
+              inset -2px -2px 6px var(--neu-shadow-light);
+  border-radius: 12px;
+  padding: 3px;
+  display: flex;
+  gap: 3px;
+}
+
+.neu-dial-option {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--neu-text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 0.5rem 0.3rem;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+}
+
+.neu-dial-option.active {
+  background-color: var(--neu-base);
+  color: var(--neu-green-bezel);
+  font-weight: 700;
+  box-shadow: 3px 3px 8px var(--neu-shadow-dark),
+              -2px -2px 6px var(--neu-shadow-light);
+}
+
+/* Primary Execution Button (Neumorphic Extrusion) */
+.neu-execute-btn {
+  width: 100%;
+  padding: 1.15rem;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #1b1e26 0%, #15171d 100%);
+  box-shadow: 6px 6px 16px var(--neu-shadow-dark),
+              -5px -5px 14px var(--neu-shadow-light);
+  border: 1px solid rgba(204, 255, 0, 0.2);
+  color: var(--neu-green-bezel);
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.neu-execute-btn:hover:not(:disabled) {
+  box-shadow: 8px 8px 20px var(--neu-shadow-dark),
+              -6px -6px 16px var(--neu-shadow-light),
+              0 0 15px rgba(204, 255, 0, 0.25);
+  border-color: var(--neu-green-bezel);
+  transform: translateY(-1px);
+}
+
+.neu-execute-btn:active {
+  box-shadow: inset 4px 4px 10px var(--neu-shadow-dark),
+              inset -3px -3px 8px var(--neu-shadow-light);
+  transform: translateY(2px);
+}
+
+.neu-execute-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: 2px 2px 6px var(--neu-shadow-dark);
+}
+
+/* Neumorphic Telemetry Well */
+.neu-telemetry-well {
+  margin-top: 1.25rem;
+  padding: 1.2rem;
+  background-color: var(--neu-dark-well);
+  box-shadow: inset 4px 4px 12px var(--neu-shadow-dark),
+              inset -3px -3px 8px var(--neu-shadow-light);
+  border-radius: 16px;
+  border: 1px solid rgba(204, 255, 0, 0.15);
+}
+
+.neu-progress-rail {
+  width: 100%;
+  height: 6px;
+  background-color: rgba(0, 0, 0, 0.6);
+  border-radius: 999px;
+  box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.8);
+  margin: 0.8rem 0;
+  overflow: hidden;
+}
+
+.neu-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #10b981 0%, var(--neu-green-bezel) 100%);
+  border-radius: 999px;
+  box-shadow: 0 0 10px var(--neu-green-bezel);
+  transition: width 0.3s ease;
+}
+
+/* Right Viewport Tabs */
+.neu-tabs-nav {
+  display: flex;
+  background-color: var(--neu-dark-well);
+  box-shadow: inset 3px 3px 8px var(--neu-shadow-dark),
+              inset -2px -2px 6px var(--neu-shadow-light);
+  border-radius: 12px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.neu-tab-btn {
+  border: none;
+  background: transparent;
+  color: var(--neu-text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.neu-tab-btn.active {
+  background-color: var(--neu-base);
+  color: var(--neu-green-bezel);
+  font-weight: 700;
+  box-shadow: 3px 3px 8px var(--neu-shadow-dark),
+              -2px -2px 6px var(--neu-shadow-light);
+}
+
+/* Recessed Video Display Well */
+.neu-video-well {
+  background-color: var(--neu-dark-well);
+  box-shadow: inset 5px 5px 16px var(--neu-shadow-dark),
+              inset -3px -3px 10px var(--neu-shadow-light);
+  border-radius: 18px;
+  padding: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 380px;
+  position: relative;
+}
+
+.neu-video-screen {
+  width: 100%;
+  border-radius: 12px;
+  background-color: #000;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+}
+
+.neu-video-screen.ratio-cinema {
+  aspect-ratio: 16 / 9;
+}
+
+.neu-video-screen.ratio-vertical {
+  aspect-ratio: 9 / 16;
+  max-width: 300px;
+}
+
+.neu-video-action-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin-top: 1rem;
+}
+
+/* Recessed Code Editor Well */
+.neu-code-well {
+  background-color: var(--neu-dark-well);
+  box-shadow: inset 5px 5px 16px var(--neu-shadow-dark),
+              inset -3px -3px 10px var(--neu-shadow-light);
+  border-radius: 18px;
+  padding: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.neu-code-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.8rem;
+}
+
+.neu-code-textarea {
+  width: 100%;
+  flex: 1;
+  min-height: 340px;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #d1d5db;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.6;
+  resize: vertical;
+  tab-size: 4;
+}
+
+/* Bottom Hardware Strip */
+.neu-bottom-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.65rem 1.8rem;
+  background-color: var(--neu-base);
+  border-top: 1px solid rgba(0, 0, 0, 0.4);
+  box-shadow: 0 -3px 10px rgba(0, 0, 0, 0.35);
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--neu-text-muted);
+}
+
+.neu-bottom-item strong {
+  color: var(--neu-green-bezel);
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .neu-viewport-bezel {
+    position: relative;
+    height: auto;
+    min-height: 100vh;
+  }
+
+  .neu-terminal-deck {
+    height: auto;
+  }
+
+  .neu-workspace-body {
+    grid-template-columns: 1fr;
+    overflow-y: visible;
+  }
+
+  .neu-topbar {
+    flex-wrap: wrap;
+    gap: 0.8rem;
+  }
+
+  .neu-topbar-center {
+    display: none;
+  }
+}

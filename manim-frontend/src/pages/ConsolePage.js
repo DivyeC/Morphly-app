@@ -269,114 +269,103 @@ export function ConsolePage() {
   };
 
   return (
-    <div className="page-wrapper console-page">
-      {/* Console Navbar */}
-      <header className="atelier-navbar console-navbar">
-        <div className="navbar-left">
-          <Link to="/" className="btn-return-link" data-cursor="RETURN">
-            ← RETURN TO LANDING
-          </Link>
-          <div className="console-brand-divider" />
-          <span className="console-brand-title">MORPHLY // CONSOLE</span>
-        </div>
+    <div className="neu-viewport-bezel">
+      {/* 2. Softly Rounded Hardware Shell Deck */}
+      <div className="neu-terminal-deck">
+        {/* Archive Modal */}
+        <ArchiveDrawer
+          isOpen={isArchiveOpen}
+          onClose={() => setIsArchiveOpen(false)}
+          history={history}
+          onLoadSpecimen={handleLoadSpecimen}
+        />
 
-        <div className="navbar-center">
-          <div className="telemetry-pill">
-            <span className="pulse-dot" />
-            <span className="telemetry-text">RUNNER ONLINE // 10-SLOT ROTATION</span>
+        {/* Neumorphic Top Status Bar */}
+        <header className="neu-topbar">
+          <div className="neu-topbar-left">
+            <Link to="/" className="neu-pill-btn" data-cursor="RETURN">
+              ← BACK TO HOME
+            </Link>
+            <span className="neu-brand-badge">MORPHLY // CONTROL DECK</span>
           </div>
-          <div className="gmt-clock">{gmtTime}</div>
-        </div>
 
-        <div className="navbar-right">
-          <button
-            type="button"
-            className="btn-archive-trigger"
-            onClick={() => setIsArchiveOpen(true)}
-            data-cursor="VAULT"
-          >
-            <span className="archive-bracket">[</span>
-            <span className="archive-label">ARCHIVE</span>
-            <span className="archive-count">{history.length}/10</span>
-            <span className="archive-bracket">]</span>
-          </button>
-        </div>
-      </header>
-
-      {/* Archive Modal */}
-      <ArchiveDrawer
-        isOpen={isArchiveOpen}
-        onClose={() => setIsArchiveOpen(false)}
-        history={history}
-        onLoadSpecimen={handleLoadSpecimen}
-      />
-
-      {/* Main Console Workspace */}
-      <main className="console-main-container">
-        <div className="console-header-strip">
-          <div className="console-meta-left">
-            <span className="console-indicator">● LIVE WORKSPACE</span>
-            <h1 className="console-page-title">Autonomous Formulation Console</h1>
+          <div className="neu-topbar-center">
+            <div className="neu-led-monitor">
+              <span className="neu-led-dot" />
+              <span className="neu-led-text">
+                {status === "running"
+                  ? "SYSTEM: COMPILING VECTOR FRAMES…"
+                  : "SYSTEM: READY // CLOUD NODE 01"}
+              </span>
+            </div>
+            <div className="neu-clock">{gmtTime}</div>
           </div>
-          <span className="console-subtext">
-            MANIM_CE v0.18 · 60FPS VECTOR COMPILER · 10-SLOT GITHUB PAGES CDN
-          </span>
-        </div>
 
-        <div className="studio-grid">
-          {/* Left Wing: Formulation Panel */}
-          <div className="formulation-panel">
-            <div className="panel-header">
-              <span className="panel-tag">INPUT PARAMETERS</span>
-              <span className="panel-mode">AST PIPELINE</span>
+          <div className="neu-topbar-right">
+            <button
+              type="button"
+              className="neu-pill-btn"
+              onClick={() => setIsArchiveOpen(true)}
+              data-cursor="VAULT"
+            >
+              ARCHIVE [{history.length}/10]
+            </button>
+          </div>
+        </header>
+
+        {/* Main Neumorphic Console Workspace */}
+        <main className="neu-workspace-body">
+          {/* Left Column: Formulation Deck (Raised Card) */}
+          <section className="neu-pane-column neu-raised">
+            <div className="neu-panel-header">
+              <span className="neu-panel-title">01 // FORMULATION PARAMETERS</span>
+              <span className="neu-panel-sub">MANIM_CE v0.18</span>
             </div>
 
             {/* Inspiration Chips */}
-            <div className="inspiration-container">
-              <span className="inspiration-label">INSPIRATIONS // CLICK TO POPULATE:</span>
-              <div className="inspiration-chips">
-                {INSPIRATION_CHIPS.map((chip, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    className="chip-btn"
-                    onClick={() => setPrompt(chip.prompt)}
-                    disabled={status === "running"}
-                    data-cursor="INJECT"
-                  >
-                    {chip.label}
-                  </button>
-                ))}
-              </div>
+            <div className="neu-chips-grid">
+              {INSPIRATION_CHIPS.map((chip, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className="neu-chip"
+                  onClick={() => setPrompt(chip.prompt)}
+                  disabled={status === "running"}
+                  data-cursor="INJECT"
+                >
+                  {chip.label}
+                </button>
+              ))}
             </div>
 
-            <form onSubmit={handleGenerate} className="atelier-form">
-              <div className="prompt-field-group">
-                <div className="field-top-meta">
-                  <label htmlFor="console-prompt-input" className="field-label">
-                    NATURAL LANGUAGE FORMULATION
+            <form onSubmit={handleGenerate} className="neu-form">
+              {/* Recessed Input Well */}
+              <div className="neu-input-well">
+                <div className="neu-input-top">
+                  <label htmlFor="neu-prompt" className="neu-input-label">
+                    NATURAL LANGUAGE PROMPT
                   </label>
-                  <span className="field-count">{prompt.length} CHARS</span>
+                  <span className="neu-input-count">{prompt.length} CHARS</span>
                 </div>
                 <textarea
-                  id="console-prompt-input"
-                  className="atelier-textarea"
+                  id="neu-prompt"
+                  className="neu-textarea"
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
-                  placeholder="Describe your mathematical animation in detail... e.g., Show a unit circle rotating with dynamic sine and cosine projection lines."
+                  placeholder="Formulate your mathematical scene... e.g., Show a unit circle rotating with dynamic sine and cosine projection lines."
                   rows={4}
                   required
                 />
               </div>
 
-              {/* Controls */}
-              <div className="controls-grid">
-                <div className="control-cell">
-                  <label className="control-title">VIEWPORT GEOMETRY</label>
-                  <div className="segmented-dial">
+              {/* Neumorphic Dual Dials */}
+              <div className="neu-dials-row">
+                <div className="neu-dial-cell">
+                  <span className="neu-dial-label">VIEWPORT RATIO</span>
+                  <div className="neu-dial-track">
                     <button
                       type="button"
-                      className={`dial-opt ${aspectRatio === "16:9" ? "active" : ""}`}
+                      className={`neu-dial-option ${aspectRatio === "16:9" ? "active" : ""}`}
                       onClick={() => setAspectRatio("16:9")}
                       disabled={status === "running"}
                     >
@@ -384,7 +373,7 @@ export function ConsolePage() {
                     </button>
                     <button
                       type="button"
-                      className={`dial-opt ${aspectRatio === "9:16" ? "active" : ""}`}
+                      className={`neu-dial-option ${aspectRatio === "9:16" ? "active" : ""}`}
                       onClick={() => setAspectRatio("9:16")}
                       disabled={status === "running"}
                     >
@@ -393,20 +382,20 @@ export function ConsolePage() {
                   </div>
                 </div>
 
-                <div className="control-cell">
-                  <label className="control-title">RENDER FIDELITY</label>
-                  <div className="segmented-dial">
+                <div className="neu-dial-cell">
+                  <span className="neu-dial-label">RENDER FIDELITY</span>
+                  <div className="neu-dial-track">
                     <button
                       type="button"
-                      className={`dial-opt ${quality === "low" ? "active" : ""}`}
+                      className={`neu-dial-option ${quality === "low" ? "active" : ""}`}
                       onClick={() => setQuality("low")}
                       disabled={status === "running"}
                     >
-                      DRAFT (480P)
+                      480P
                     </button>
                     <button
                       type="button"
-                      className={`dial-opt ${quality === "medium" ? "active" : ""}`}
+                      className={`neu-dial-option ${quality === "medium" ? "active" : ""}`}
                       onClick={() => setQuality("medium")}
                       disabled={status === "running"}
                     >
@@ -414,7 +403,7 @@ export function ConsolePage() {
                     </button>
                     <button
                       type="button"
-                      className={`dial-opt ${quality === "high" ? "active" : ""}`}
+                      className={`neu-dial-option ${quality === "high" ? "active" : ""}`}
                       onClick={() => setQuality("high")}
                       disabled={status === "running"}
                     >
@@ -424,148 +413,153 @@ export function ConsolePage() {
                 </div>
               </div>
 
-              {/* Execute Button */}
+              {/* Extruded Primary Execution Button */}
               <button
                 type="submit"
                 disabled={!prompt.trim() || status === "running"}
-                className="btn-execute-formulation"
+                className="neu-execute-btn"
                 data-cursor="COMPILE"
               >
                 {status === "running" ? (
-                  <span className="btn-inner-loading">
+                  <>
                     <span className="loading-orbit" />
-                    COMPILING CLOUD FRAMES [{elapsedSeconds}s]…
-                  </span>
+                    <span>COMPILING IN CLOUD RUNNER [{elapsedSeconds}s]…</span>
+                  </>
                 ) : (
-                  <span className="btn-inner-normal">
-                    EXECUTE FORMULATION <span className="btn-arrow">↵</span>
-                  </span>
+                  <>
+                    <span>EXECUTE FORMULATION</span>
+                    <span>↵</span>
+                  </>
                 )}
               </button>
             </form>
 
-            {/* Telemetry Progress */}
+            {/* Recessed Telemetry Well */}
             {status === "running" && (
-              <div className="telemetry-box running">
-                <div className="telemetry-box-top">
-                  <div className="telemetry-stage-indicator">
-                    <span className="blinking-dot" />
-                    <span className="telemetry-stage-title">PIPELINE TELEMETRY</span>
-                  </div>
-                  <span className="telemetry-timer">{elapsedSeconds}s ELAPSED</span>
+              <div className="neu-telemetry-well">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.72rem", color: "var(--neu-green-bezel)", fontWeight: 700 }}>
+                    PIPELINE TELEMETRY
+                  </span>
+                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: "var(--neu-text-muted)" }}>
+                    {elapsedSeconds}s ELAPSED
+                  </span>
                 </div>
-
-                <p className="telemetry-current-step">{STEPS[stepIndex]}</p>
-
-                <div className="telemetry-track">
-                  <div className="telemetry-fill" style={{ width: `${progress}%` }} />
+                <p style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: "var(--neu-text-primary)", margin: "0.6rem 0" }}>
+                  {STEPS[stepIndex]}
+                </p>
+                <div className="neu-progress-rail">
+                  <div className="neu-progress-bar" style={{ width: `${progress}%` }} />
                 </div>
-
-                <div className="telemetry-footer-stats">
+                <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: "var(--neu-text-muted)" }}>
                   <span>TARGET: {aspectRatio} · {quality.toUpperCase()}</span>
                   <span>PROGRESS: {Math.round(progress)}%</span>
                 </div>
               </div>
             )}
 
-            {/* Error message */}
+            {/* Error Well */}
             {status === "error" && (
-              <div className="telemetry-box error">
-                <div className="telemetry-box-top">
-                  <span className="error-badge">COMPILATION FAILED</span>
-                  <span className="error-code">STATUS: 500</span>
-                </div>
-                <p className="error-message">{error}</p>
+              <div className="neu-telemetry-well" style={{ borderColor: "rgba(255, 77, 77, 0.4)" }}>
+                <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.72rem", color: "#ff5555", fontWeight: 700 }}>
+                  COMPILATION REPORTED ERROR:
+                </span>
+                <p style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "var(--neu-text-muted)", margin: "0.5rem 0" }}>
+                  {error}
+                </p>
                 <button
                   type="button"
-                  className="btn-retry"
+                  className="neu-pill-btn"
                   onClick={handleGenerate}
+                  style={{ marginTop: "0.4rem" }}
                 >
-                  RE-TRY FORMULATION
+                  RE-TRY EXECUTION
                 </button>
               </div>
             )}
-          </div>
+          </section>
 
-          {/* Right Wing: Kinetic Dual-Viewport */}
-          <div className="viewport-panel">
-            <div className="panel-header">
-              <div className="viewport-tabs">
+          {/* Right Column: Visual & Code Viewport (Raised Card) */}
+          <section className="neu-pane-column neu-raised">
+            <div className="neu-panel-header">
+              <div className="neu-tabs-nav">
                 <button
                   type="button"
-                  className={`v-tab ${activeTab === "viewport" ? "active" : ""}`}
+                  className={`neu-tab-btn ${activeTab === "viewport" ? "active" : ""}`}
                   onClick={() => setActiveTab("viewport")}
                 >
-                  [ VIEWPORT {"//"} 01 ]
+                  VIEWPORT {"//"} 01
                 </button>
                 <button
                   type="button"
-                  className={`v-tab ${activeTab === "code" ? "active" : ""}`}
+                  className={`neu-tab-btn ${activeTab === "code" ? "active" : ""}`}
                   onClick={() => setActiveTab("code")}
                 >
-                  [ MANIM_CE SCRIPT {"//"} 02 {currentCode ? "●" : ""} ]
+                  MANIM_CE SCRIPT {"//"} 02 {currentCode ? "●" : ""}
                 </button>
               </div>
 
               {jobId && (
-                <span className="job-pill">
+                <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: "var(--neu-text-muted)" }}>
                   REF: <code>{jobId.slice(0, 16)}</code>
                 </span>
               )}
             </div>
 
-            {/* TAB 1: 60FPS Video */}
+            {/* TAB 1: 60FPS Video Viewport */}
             {activeTab === "viewport" && (
-              <div className="viewport-body">
+              <div className="neu-video-well">
                 {videoUrl ? (
-                  <div className="video-presentation-frame">
+                  <>
                     <video
                       key={videoUrl}
                       controls
                       autoPlay
                       playsInline
-                      className={`active-video-element ${
+                      className={`neu-video-screen ${
                         aspectRatio === "9:16" ? "ratio-vertical" : "ratio-cinema"
                       }`}
                       src={videoUrl}
                     />
 
-                    <div className="video-bottom-action-bar">
-                      <div className="stream-badge">
+                    <div className="neu-video-action-row">
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontFamily: "var(--font-mono)", fontSize: "0.72rem", color: "var(--neu-text-primary)" }}>
                         <span className="green-ping" />
                         <span>STREAM ONLINE // 60FPS</span>
                       </div>
 
-                      <div className="video-button-group">
+                      <div style={{ display: "flex", gap: "0.5rem" }}>
                         <button
                           type="button"
-                          className="btn-sub-action"
+                          className="neu-pill-btn"
                           onClick={() => setActiveTab("code")}
                         >
-                          INSPECT SCRIPT →
+                          INSPECT CODE →
                         </button>
                         <a
                           href={videoUrl}
                           download={`morphly_${jobId || "specimen"}.mp4`}
                           target="_blank"
                           rel="noreferrer"
-                          className="btn-sub-action download"
+                          className="neu-pill-btn active"
                         >
                           ⬇ DOWNLOAD MP4
                         </a>
                       </div>
                     </div>
-                  </div>
+                  </>
                 ) : (
-                  <div className="viewport-empty-state">
-                    <div className="empty-cartesian-grid">
+                  <div style={{ textAlign: "center", padding: "2rem" }}>
+                    <div className="empty-cartesian-grid" style={{ margin: "0 auto 1.5rem" }}>
                       <span className="axis-glyph x-axis" />
                       <span className="axis-glyph y-axis" />
-                      <span className="center-node">⊙</span>
+                      <span className="center-node" style={{ color: "var(--neu-green-bezel)" }}>⊙</span>
                     </div>
-                    <h3 className="empty-heading">Viewport Standby</h3>
-                    <p className="empty-caption">
-                      Formulate a prompt on the left to synthesize your mathematical animation.
+                    <h3 style={{ fontFamily: "var(--font-serif)", fontSize: "1.7rem", color: "var(--neu-text-primary)", marginBottom: "0.4rem" }}>
+                      Viewport Standby
+                    </h3>
+                    <p style={{ fontFamily: "var(--font-sans)", fontSize: "0.85rem", color: "var(--neu-text-muted)", maxWidth: "320px", margin: "0 auto", lineHeight: 1.6 }}>
+                      Formulate an animation on the left to compile and stream your vector geometry.
                     </p>
                   </div>
                 )}
@@ -574,13 +568,15 @@ export function ConsolePage() {
 
             {/* TAB 2: ManimCE Code Studio */}
             {activeTab === "code" && (
-              <div className="code-studio-body">
-                <div className="code-editor-topbar">
-                  <span className="editor-file-badge">scene_main.py</span>
-                  <div className="code-btn-group">
+              <div className="neu-code-well">
+                <div className="neu-code-top">
+                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.72rem", color: "var(--neu-text-muted)" }}>
+                    scene_main.py (ManimCE v0.18)
+                  </span>
+                  <div style={{ display: "flex", gap: "0.4rem" }}>
                     <button
                       type="button"
-                      className="btn-code-action"
+                      className="neu-pill-btn"
                       onClick={handleCopyCode}
                       disabled={!currentCode}
                     >
@@ -588,34 +584,45 @@ export function ConsolePage() {
                     </button>
                     <button
                       type="button"
-                      className="btn-code-action recompile"
+                      className="neu-pill-btn active"
                       onClick={handleRecompileCode}
                       disabled={!currentCode || status === "running"}
                     >
-                      ▶ RE-COMPILE CODE
+                      ▶ RE-COMPILE
                     </button>
                   </div>
                 </div>
 
                 <textarea
-                  className="code-editor-textarea"
+                  className="neu-code-textarea"
                   value={currentCode}
                   onChange={(e) => setCurrentCode(e.target.value)}
-                  placeholder="# Generated ManimCE Python script will populate here. Modify coordinates, speeds, or colors and click 'RE-COMPILE CODE'."
+                  placeholder="# Generated ManimCE Python script will appear here. Edit coordinates, speeds, or colors and click 'RE-COMPILE'."
                   rows={16}
                   spellCheck="false"
                 />
 
-                <div className="code-editor-footer">
-                  <span className="syntax-guard-note">
-                    ℹ MANIM COMMUNITY EDITION v0.18 AST · DIRECT HEADLESS COMPILATION SUPPORTED
-                  </span>
+                <div style={{ marginTop: "0.6rem", fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: "var(--neu-text-muted)" }}>
+                  ℹ DIRECT MANIMCE v0.18 AST COMPILATION SUPPORTED
                 </div>
               </div>
             )}
+          </section>
+        </main>
+
+        {/* Bottom Hardware Telemetry Strip */}
+        <footer className="neu-bottom-strip">
+          <div className="neu-bottom-item">
+            ENGINE: <strong>MANIM_CE v0.18</strong> · HEADLESS CLOUD DOCKER
           </div>
-        </div>
-      </main>
+          <div className="neu-bottom-item">
+            STORAGE: <strong>10-SLOT SYNCHRONIZED ROTATION</strong>
+          </div>
+          <div className="neu-bottom-item">
+            STREAM: <strong>60FPS H.264 // 16:9 &amp; 9:16</strong>
+          </div>
+        </footer>
+      </div>
     </div>
   );
 }
