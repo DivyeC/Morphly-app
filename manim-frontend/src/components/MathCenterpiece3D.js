@@ -3,7 +3,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { Float, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 
-// Iridescent Obsidian Kinetic Manifold Sculpture
+// Iridescent Kinetic Manifold Sculpture - Balanced Midnight Obsidian Shading & Medium Scale
 function IridescentSculpture() {
   const innerRibbonRef = useRef();
   const outerFlowRef = useRef();
@@ -22,12 +22,12 @@ function IridescentSculpture() {
       new THREE.Color("#00ff88"), // Emerald
     ];
 
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 55; i++) {
       const u = Math.random();
       const v = Math.random();
       const theta = u * 2.0 * Math.PI;
       const phi = Math.acos(2.0 * v - 1.0);
-      const r = Math.cbrt(Math.random()) * 1.3 + 0.65;
+      const r = Math.cbrt(Math.random()) * 1.8 + 0.85;
       const sinPhi = Math.sin(phi);
 
       coords.push(r * sinPhi * Math.cos(theta), r * sinPhi * Math.sin(theta), r * Math.cos(phi));
@@ -45,21 +45,21 @@ function IridescentSculpture() {
   useFrame((state, delta) => {
     // Smooth idle multi-axis rotation
     if (innerRibbonRef.current) {
-      innerRibbonRef.current.rotation.y += delta * 0.28;
-      innerRibbonRef.current.rotation.x += delta * 0.14;
+      innerRibbonRef.current.rotation.y += delta * 0.3;
+      innerRibbonRef.current.rotation.x += delta * 0.15;
     }
     if (outerFlowRef.current) {
-      outerFlowRef.current.rotation.y -= delta * 0.15;
-      outerFlowRef.current.rotation.z += delta * 0.08;
+      outerFlowRef.current.rotation.y -= delta * 0.18;
+      outerFlowRef.current.rotation.z += delta * 0.09;
     }
     if (particlesRef.current) {
-      particlesRef.current.rotation.y += delta * 0.05;
+      particlesRef.current.rotation.y += delta * 0.06;
     }
 
     // Pointer-following tilt physics
     if (groupRef.current) {
-      const targetX = (state.pointer.y * Math.PI) / 9;
-      const targetY = (state.pointer.x * Math.PI) / 7;
+      const targetX = (state.pointer.y * Math.PI) / 8;
+      const targetY = (state.pointer.x * Math.PI) / 6;
       groupRef.current.rotation.x = THREE.MathUtils.lerp(groupRef.current.rotation.x, targetX, 0.05);
       groupRef.current.rotation.y = THREE.MathUtils.lerp(groupRef.current.rotation.y, targetY, 0.05);
     }
@@ -67,32 +67,33 @@ function IridescentSculpture() {
 
   return (
     <group ref={groupRef}>
-      <Float speed={1.4} rotationIntensity={0.2} floatIntensity={0.35}>
-        {/* Core Liquid Obsidian Iridescent Manifold Ribbon: Compact, Deep Dark & Glossy */}
-        <mesh ref={innerRibbonRef} scale={0.58}>
+      <Float speed={1.5} rotationIntensity={0.25} floatIntensity={0.4}>
+        {/* Core Midnight-Obsidian Iridescent Manifold Ribbon: Balanced Medium Scale & Tone */}
+        <mesh ref={innerRibbonRef} scale={0.88}>
           <torusKnotGeometry args={[1.05, 0.35, 256, 48, 2, 3]} />
           <meshPhysicalMaterial
-            color="#020204"
-            emissive="#000000"
-            roughness={0.2}
-            metalness={0.82}
-            clearcoat={1.0}
-            clearcoatRoughness={0.1}
-            iridescence={0.92}
-            iridescenceIOR={1.6}
-            iridescenceThicknessRange={[140, 440]}
-            reflectivity={0.95}
+            color="#121520"
+            emissive="#060810"
+            emissiveIntensity={0.16}
+            roughness={0.28}
+            metalness={0.65}
+            clearcoat={0.9}
+            clearcoatRoughness={0.16}
+            iridescence={0.88}
+            iridescenceIOR={1.5}
+            iridescenceThicknessRange={[150, 480]}
+            reflectivity={0.9}
           />
         </mesh>
 
         {/* Concentric Geometric Mathematical Coordinate Cage */}
-        <mesh ref={outerFlowRef} scale={0.88}>
+        <mesh ref={outerFlowRef} scale={1.25}>
           <icosahedronGeometry args={[1, 1]} />
           <meshStandardMaterial
             color="#00f0ff"
             wireframe={true}
             transparent={true}
-            opacity={0.045}
+            opacity={0.08}
           />
         </mesh>
 
@@ -113,10 +114,10 @@ function IridescentSculpture() {
             />
           </bufferGeometry>
           <pointsMaterial
-            size={0.028}
+            size={0.035}
             vertexColors={true}
             transparent={true}
-            opacity={0.45}
+            opacity={0.6}
             sizeAttenuation={true}
           />
         </points>
@@ -129,19 +130,20 @@ export function MathCenterpiece3D() {
   return (
     <div className="math-3d-container" data-cursor="DRAG">
       <Canvas
-        camera={{ position: [0, 0, 5.5], fov: 38 }}
+        camera={{ position: [0, 0, 5.0], fov: 42 }}
         dpr={[1, 2]}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       >
-        {/* Deep Dark Ambient & Subdued Hemispheric Fill */}
-        <hemisphereLight skyColor="#00f0ff" groundColor="#000000" intensity={0.15} />
-        <ambientLight intensity={0.06} color="#050508" />
+        {/* Balanced Ambient & Spectral Gradient Fill */}
+        <hemisphereLight skyColor="#00f0ff" groundColor="#ffaa00" intensity={0.9} />
+        <ambientLight intensity={0.45} color="#101420" />
 
-        {/* Dramatic Grazing Rim Lights for Obsidian Curvature & Iridescent Edge Specular */}
-        <directionalLight position={[5, 8, 4]} intensity={1.1} color="#ffffff" />
-        <directionalLight position={[-7, 3, -3]} intensity={0.85} color="#00f0ff" />
-        <directionalLight position={[3, -6, -4]} intensity={0.75} color="#ff3388" />
-        <directionalLight position={[-4, -5, 3]} intensity={0.55} color="#ffaa00" />
+        {/* Dynamic Studio Gradient Lights */}
+        <directionalLight position={[6, 10, 8]} intensity={1.8} color="#ffffff" />
+        <directionalLight position={[-8, 4, 6]} intensity={1.5} color="#00f0ff" />
+        <directionalLight position={[7, -6, -5]} intensity={1.3} color="#ff007f" />
+        <directionalLight position={[-6, -7, 5]} intensity={1.1} color="#ffaa00" />
+        <directionalLight position={[0, 8, -6]} intensity={1.0} color="#8a2be2" />
 
         <IridescentSculpture />
         <OrbitControls
