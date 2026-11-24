@@ -25,9 +25,9 @@ class Main(Scene):
         self.wait(1)
 `;
 
-const INSPIRATION_CHIPS = [
+const PREDEFINED_PROMPTS = [
   {
-    label: "Riemann Zeta",
+    label: "Riemann Zeta Critical Line",
     prompt: "Show the Riemann Zeta critical strip Re(s) = 1/2 with non-trivial zeros marked and glowing as spiral vectors.",
     starterCode: String.raw`from manim import *
 
@@ -49,13 +49,55 @@ class Main(Scene):
 `,
   },
   {
-    label: "Lorenz Attractor",
+    label: "Unit Circle & Harmonic Projection",
+    prompt: "Show a unit circle rotating with dynamic sine and cosine projection lines on Cartesian coordinates.",
+    starterCode: String.raw`from manim import *
+
+class Main(Scene):
+    def construct(self):
+        title = Title(r"Unit Circle \& Harmonic Projection", font_size=40, color=TEAL)
+        self.play(Write(title))
+        
+        axes = Axes(x_range=[-2, 2, 1], y_range=[-2, 2, 1])
+        circle = Circle(radius=1.5, color=BLUE).move_to(axes.c2p(0, 0))
+        self.play(Create(axes), Create(circle))
+        
+        dot = Dot(color=YELLOW).move_to(circle.point_at_angle(0))
+        line_cos = Line(axes.c2p(0, 0), axes.c2p(1.5, 0), color=RED)
+        
+        self.play(FadeIn(dot), Create(line_cos))
+        self.play(Rotate(dot, angle=2*PI, about_point=axes.c2p(0, 0)), run_time=3)
+        self.wait(1)
+`,
+  },
+  {
+    label: "Fourier Series Harmonics",
+    prompt: "Show a square wave approximated by decomposing into the first 4 Fourier harmonic sinusoidal components.",
+    starterCode: String.raw`from manim import *
+
+class Main(Scene):
+    def construct(self):
+        title = Title(r"Fourier Epicycles: Square Wave", font_size=40, color=TEAL)
+        formula = MathTex(r"f(x) = \frac{4}{\pi} \sum_{k=1,3,5}^\infty \frac{\sin(kx)}{k}", font_size=42)
+        formula.set_color_by_gradient(BLUE, YELLOW)
+        
+        self.play(Write(title))
+        self.play(FadeIn(formula))
+        self.wait(1)
+        
+        circle_1 = Circle(radius=1.5, color=BLUE).shift(LEFT * 3)
+        circle_2 = Circle(radius=0.5, color=GOLD).shift(LEFT * 1.5)
+        self.play(Create(circle_1), Create(circle_2))
+        self.wait(1)
+`,
+  },
+  {
+    label: "Lorenz Chaotic Attractor",
     prompt: "Render the chaotic Lorenz strange attractor butterfly trajectories rotating in 3D perspective.",
     starterCode: String.raw`from manim import *
 
 class Main(ThreeDScene):
     def construct(self):
-        # Lorenz Strange Attractor Differential Geometry
         self.set_camera_orientation(phi=70 * DEGREES, theta=-45 * DEGREES)
         axes = ThreeDAxes(x_range=[-30, 30, 10], y_range=[-30, 30, 10], z_range=[0, 50, 10])
         
@@ -72,59 +114,25 @@ class Main(ThreeDScene):
 `,
   },
   {
-    label: "Fourier Harmonics",
-    prompt: "Show a square wave decomposed into rotating circular epicycles drawing the periodic waveform.",
+    label: "Morphic Geometry (Circle → Square)",
+    prompt: "Create a circle that morphs continuously into a square with glowing vertex nodes and color gradients.",
     starterCode: String.raw`from manim import *
 
 class Main(Scene):
     def construct(self):
-        # Fourier Series Epicyclic Synthesis
-        title = Title(r"Fourier Epicycles: Square Wave", font_size=40, color=TEAL)
-        formula = MathTex(r"f(x) = \frac{4}{\pi} \sum_{k=1,3,5}^\infty \frac{\sin(kx)}{k}", font_size=42)
-        formula.set_color_by_gradient(BLUE, YELLOW)
-        
+        title = Title(r"Morphing Geometry: Circle \to Square", font_size=38, color=TEAL)
         self.play(Write(title))
-        self.play(FadeIn(formula))
-        self.wait(1)
         
-        circle_1 = Circle(radius=1.5, color=BLUE).shift(LEFT * 3)
-        circle_2 = Circle(radius=0.5, color=GOLD).shift(LEFT * 1.5)
-        self.play(Create(circle_1), Create(circle_2))
-        self.wait(1)
-`,
-  },
-  {
-    label: "Tangent Flux",
-    prompt: "Show a parabola y = x^2 with a moving tangent line and dynamic slope triangle updating in real time.",
-    starterCode: String.raw`from manim import *
-
-class Main(Scene):
-    def construct(self):
-        # Differential Calculus: Instantaneous Tangent Flux
-        axes = Axes(x_range=[-3, 3, 1], y_range=[-1, 9, 2], x_length=7, y_length=5)
-        parabola = axes.plot(lambda x: x**2, color=BLUE)
-        label = axes.get_graph_label(parabola, label=r"f(x) = x^2", x_val=2)
+        circle = Circle(radius=2.0, color=BLUE)
+        circle.set_fill(BLUE, opacity=0.3)
+        self.play(Create(circle), run_time=1.5)
+        self.wait(0.5)
         
-        self.play(Create(axes), Create(parabola), Write(label))
+        square = Square(side_length=3.5, color=GOLD)
+        square.set_fill(GOLD, opacity=0.3)
         
-        tangent = axes.get_tangent_line(1.5, parabola, length=4, color=YELLOW)
-        self.play(Create(tangent))
-        self.wait(1)
-`,
-  },
-  {
-    label: "Eigenvector Shear",
-    prompt: "Show a 2D Cartesian grid getting sheared by a 2x2 matrix [[1.5, 0.5], [0, 1.2]] with invariant eigenvectors.",
-    starterCode: String.raw`from manim import *
-
-class Main(LinearTransformationScene):
-    def construct(self):
-        # Linear Algebra: Spectral Eigenvector Shear
-        matrix = [[1.5, 0.5], [0, 1.2]]
-        title = Title(r"Linear Mapping: A = \begin{bmatrix} 1.5 & 0.5 \\ 0 & 1.2 \end{bmatrix}", font_size=36)
-        
-        self.play(Write(title))
-        self.apply_matrix(matrix)
+        self.play(ReplacementTransform(circle, square), run_time=2.0)
+        self.play(Indicate(square, color=YELLOW))
         self.wait(1)
 `,
   },
@@ -158,6 +166,16 @@ export function ConsolePage() {
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [showInlineScript, setShowInlineScript] = useState(false);
+  const [sampleIndex, setSampleIndex] = useState(0);
+
+  const handleUseSamplePrompt = () => {
+    const chosen = PREDEFINED_PROMPTS[sampleIndex % PREDEFINED_PROMPTS.length];
+    setPrompt(chosen.prompt);
+    if (chosen.starterCode) {
+      setCurrentCode(chosen.starterCode);
+    }
+    setSampleIndex((prev) => (prev + 1) % PREDEFINED_PROMPTS.length);
+  };
 
   const terminalRef = React.useRef(null);
   useEffect(() => {
@@ -474,16 +492,7 @@ export function ConsolePage() {
             <span className="neu-brand-badge">MORPHLY // CONTROL DECK</span>
           </div>
 
-          <div className="neu-topbar-center">
-            {status === "running" && (
-              <div className="neu-led-monitor">
-                <span className="neu-led-dot" />
-                <span className="neu-led-text">
-                  COMPILING VECTOR FRAMES…
-                </span>
-              </div>
-            )}
-          </div>
+          <div className="neu-topbar-center" />
 
           <div className="neu-topbar-right">
             <button
@@ -506,23 +515,23 @@ export function ConsolePage() {
               <span className="neu-panel-sub">MANIM_CE v0.18</span>
             </div>
 
-            {/* Inspiration Chips */}
-            <div className="neu-chips-grid">
-              {INSPIRATION_CHIPS.map((chip, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  className="neu-chip"
-                  onClick={() => {
-                    setPrompt(chip.prompt);
-                    if (chip.starterCode) setCurrentCode(chip.starterCode);
-                  }}
-                  disabled={status === "running"}
-                  data-cursor="INJECT"
-                >
-                  {chip.label}
-                </button>
-              ))}
+            {/* Single Sample Prompt Action Button */}
+            <div className="neu-sample-prompt-row">
+              <button
+                type="button"
+                className="neu-sample-btn"
+                onClick={handleUseSamplePrompt}
+                disabled={status === "running"}
+                data-cursor="SAMPLE"
+                title="Click to cycle and populate predefined sample prompts"
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                  <span className="neu-sample-icon">✦</span>
+                  <span className="neu-sample-title">SAMPLE PROMPT:</span>
+                </div>
+                <span className="neu-sample-tag">{PREDEFINED_PROMPTS[sampleIndex % PREDEFINED_PROMPTS.length].label}</span>
+                <span className="neu-sample-cycle-glyph">↻</span>
+              </button>
             </div>
 
             <form onSubmit={handleGenerate} className="neu-form">
@@ -530,7 +539,7 @@ export function ConsolePage() {
               <div className="neu-input-well">
                 <div className="neu-input-top">
                   <label htmlFor="neu-prompt" className="neu-input-label">
-                    NATURAL LANGUAGE PROMPT
+                    INPUT PROMPT
                   </label>
                   <span className="neu-input-count">{prompt.length} CHARS</span>
                 </div>
@@ -548,7 +557,7 @@ export function ConsolePage() {
               {/* Neumorphic Dual Dials */}
               <div className="neu-dials-row">
                 <div className="neu-dial-cell">
-                  <span className="neu-dial-label">VIEWPORT RATIO</span>
+                  <span className="neu-dial-label">OUTPUT RATIO</span>
                   <div className="neu-dial-track">
                     <button
                       type="button"
@@ -570,7 +579,7 @@ export function ConsolePage() {
                 </div>
 
                 <div className="neu-dial-cell">
-                  <span className="neu-dial-label">RENDER FIDELITY</span>
+                  <span className="neu-dial-label">OUTPUT RESOLUTION</span>
                   <div className="neu-dial-track">
                     <button
                       type="button"
@@ -600,50 +609,39 @@ export function ConsolePage() {
                 </div>
               </div>
 
-              {/* Extruded Primary Execution Button */}
-              <button
-                type="submit"
-                disabled={!prompt.trim() || status === "running"}
-                className="neu-execute-btn"
-                data-cursor="COMPILE"
-              >
-                {status === "running" ? (
-                  <>
-                    <span className="loading-orbit" />
-                    <span>SYNTHESIZING &amp; COMPILING [{elapsedSeconds}s]…</span>
-                  </>
-                ) : (
-                  <>
-                    <span>EXECUTE FORMULATION</span>
-                    <span>↵</span>
-                  </>
-                )}
-              </button>
+              {/* Converted Status Telemetry Section replacing Execute Button */}
+              {status === "running" ? (
+                <div className="neu-status-well">
+                  <div className="neu-status-top">
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.55rem" }}>
+                      <span className="green-ping" />
+                      <span className="neu-status-title">STATUS</span>
+                    </div>
+                    <span className="neu-status-timer">{elapsedSeconds}s ELAPSED</span>
+                  </div>
+                  <p className="neu-status-step-text">
+                    {STEPS[stepIndex]}
+                  </p>
+                  <div className="neu-progress-rail">
+                    <div className="neu-progress-bar" style={{ width: `${progress}%` }} />
+                  </div>
+                  <div className="neu-status-meta-row">
+                    <span>TARGET: {aspectRatio} · {quality.toUpperCase()}</span>
+                    <span>PROGRESS: {Math.round(progress)}%</span>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={!prompt.trim()}
+                  className="neu-execute-btn"
+                  data-cursor="COMPILE"
+                >
+                  <span>EXECUTE FORMULATION</span>
+                  <span>↵</span>
+                </button>
+              )}
             </form>
-
-            {/* Recessed Telemetry Well */}
-            {status === "running" && (
-              <div className="neu-telemetry-well">
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.72rem", color: "var(--iri-cyan)", fontWeight: 700 }}>
-                    PIPELINE TELEMETRY
-                  </span>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: "var(--neu-text-muted)" }}>
-                    {elapsedSeconds}s ELAPSED
-                  </span>
-                </div>
-                <p style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: "var(--neu-text-primary)", margin: "0.6rem 0" }}>
-                  {STEPS[stepIndex]}
-                </p>
-                <div className="neu-progress-rail">
-                  <div className="neu-progress-bar" style={{ width: `${progress}%` }} />
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: "var(--neu-text-muted)" }}>
-                  <span>TARGET: {aspectRatio} · {quality.toUpperCase()}</span>
-                  <span>PROGRESS: {Math.round(progress)}%</span>
-                </div>
-              </div>
-            )}
 
             {/* Error Well */}
             {status === "error" && (

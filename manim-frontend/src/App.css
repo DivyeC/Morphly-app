@@ -2477,6 +2477,80 @@ body {
   margin-bottom: 1.2rem;
 }
 
+/* Single Sample Prompt Action Button */
+.neu-sample-prompt-row {
+  margin-bottom: 1.1rem;
+  width: 100%;
+}
+
+.neu-sample-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 0.95rem;
+  background-color: #0b0d14;
+  border: 1px solid rgba(0, 240, 255, 0.25);
+  border-radius: 12px;
+  color: var(--neu-text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 3px 3px 10px var(--neu-shadow-dark), -2px -2px 6px var(--neu-shadow-light);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.neu-sample-btn:hover:not(:disabled) {
+  background-color: #111420;
+  border-color: var(--iri-cyan);
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(0, 240, 255, 0.25);
+  transform: translateY(-1px);
+}
+
+.neu-sample-btn:active {
+  transform: translateY(1px);
+  box-shadow: inset 2px 2px 6px rgba(0, 0, 0, 0.8);
+}
+
+.neu-sample-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.neu-sample-icon {
+  color: var(--iri-cyan);
+  font-size: 0.85rem;
+}
+
+.neu-sample-title {
+  color: var(--iri-cyan);
+  letter-spacing: 0.06em;
+  font-weight: 700;
+}
+
+.neu-sample-tag {
+  background: rgba(0, 240, 255, 0.08);
+  border: 1px solid rgba(0, 240, 255, 0.2);
+  color: var(--neu-text-primary);
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.68rem;
+  margin: 0 0.5rem;
+  flex: 1;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.neu-sample-cycle-glyph {
+  color: var(--iri-cyan);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
 .neu-chip {
   background-color: var(--neu-card);
   box-shadow: 3px 3px 8px var(--neu-shadow-dark),
@@ -2653,6 +2727,54 @@ body {
   opacity: 0.45;
   cursor: not-allowed;
   box-shadow: 2px 2px 6px var(--neu-shadow-dark);
+}
+
+/* Status Well (Replacing Execute Button during Running) */
+.neu-status-well {
+  width: 100%;
+  padding: 1.15rem;
+  background-color: var(--neu-dark-well);
+  box-shadow: inset 4px 4px 12px var(--neu-shadow-dark),
+              inset -3px -3px 8px var(--neu-shadow-light);
+  border-radius: 16px;
+  border: 1px solid rgba(0, 240, 255, 0.4);
+  display: flex;
+  flex-direction: column;
+}
+
+.neu-status-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.neu-status-title {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--iri-cyan);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.neu-status-timer {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--neu-text-muted);
+}
+
+.neu-status-step-text {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--neu-text-primary);
+  margin: 0.6rem 0;
+}
+
+.neu-status-meta-row {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--neu-text-muted);
 }
 
 /* Neumorphic Telemetry Well */
