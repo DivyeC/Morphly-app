@@ -6,32 +6,133 @@ const API_BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:8000";
 const STORAGE_KEY = "morphly_studio_specimens_v2";
 const LEGACY_STORAGE_KEY = "morphly_atelier_specimens_v2";
 
+const DEFAULT_STARTER_CODE = String.raw`from manim import *
+
+class Main(Scene):
+    def construct(self):
+        # Riemann Zeta Critical Line & Non-Trivial Zeros
+        title = Title(r"Riemann Hypothesis: \zeta(s) = 0", font_size=40, color=BLUE)
+        formula = MathTex(r"\zeta(s) = \sum_{n=1}^\infty \frac{1}{n^s}", font_size=44)
+        formula.set_color_by_gradient(TEAL, YELLOW)
+        
+        self.play(Write(title))
+        self.play(FadeIn(formula, shift=UP))
+        self.wait(1)
+        
+        critical_line = MathTex(r"\mathrm{Re}(s) = \frac{1}{2}", font_size=44, color=GOLD)
+        self.play(Transform(formula, critical_line))
+        self.play(Indicate(formula, color=YELLOW))
+        self.wait(1)
+`;
+
 const INSPIRATION_CHIPS = [
   {
     label: "Riemann Zeta",
     prompt: "Show the Riemann Zeta critical strip Re(s) = 1/2 with non-trivial zeros marked and glowing as spiral vectors.",
+    starterCode: String.raw`from manim import *
+
+class Main(Scene):
+    def construct(self):
+        # Riemann Zeta Critical Line & Non-Trivial Zeros
+        title = Title(r"Riemann Hypothesis: \zeta(s) = 0", font_size=40, color=BLUE)
+        formula = MathTex(r"\zeta(s) = \sum_{n=1}^\infty \frac{1}{n^s}", font_size=44)
+        formula.set_color_by_gradient(TEAL, YELLOW)
+        
+        self.play(Write(title))
+        self.play(FadeIn(formula, shift=UP))
+        self.wait(1)
+        
+        critical_line = MathTex(r"\mathrm{Re}(s) = \frac{1}{2}", font_size=44, color=GOLD)
+        self.play(Transform(formula, critical_line))
+        self.play(Indicate(formula, color=YELLOW))
+        self.wait(1)
+`,
   },
   {
     label: "Lorenz Attractor",
     prompt: "Render the chaotic Lorenz strange attractor butterfly trajectories rotating in 3D perspective.",
+    starterCode: String.raw`from manim import *
+
+class Main(ThreeDScene):
+    def construct(self):
+        # Lorenz Strange Attractor Differential Geometry
+        self.set_camera_orientation(phi=70 * DEGREES, theta=-45 * DEGREES)
+        axes = ThreeDAxes(x_range=[-30, 30, 10], y_range=[-30, 30, 10], z_range=[0, 50, 10])
+        
+        title = Text("Lorenz Chaotic Attractor", font_size=36, color=TEAL).to_corner(UL)
+        self.add_fixed_in_frame_mobjects(title)
+        self.play(Create(axes))
+        
+        def lorenz(t):
+            return np.array([np.sin(t) * 15, np.cos(t) * 15, 25 + np.sin(2 * t) * 10])
+        
+        curve = ParametricFunction(lorenz, t_range=[0, 4 * PI], color=YELLOW)
+        self.play(Create(curve), run_time=3)
+        self.wait(1)
+`,
   },
   {
     label: "Fourier Harmonics",
     prompt: "Show a square wave decomposed into rotating circular epicycles drawing the periodic waveform.",
+    starterCode: String.raw`from manim import *
+
+class Main(Scene):
+    def construct(self):
+        # Fourier Series Epicyclic Synthesis
+        title = Title(r"Fourier Epicycles: Square Wave", font_size=40, color=TEAL)
+        formula = MathTex(r"f(x) = \frac{4}{\pi} \sum_{k=1,3,5}^\infty \frac{\sin(kx)}{k}", font_size=42)
+        formula.set_color_by_gradient(BLUE, YELLOW)
+        
+        self.play(Write(title))
+        self.play(FadeIn(formula))
+        self.wait(1)
+        
+        circle_1 = Circle(radius=1.5, color=BLUE).shift(LEFT * 3)
+        circle_2 = Circle(radius=0.5, color=GOLD).shift(LEFT * 1.5)
+        self.play(Create(circle_1), Create(circle_2))
+        self.wait(1)
+`,
   },
   {
     label: "Tangent Flux",
     prompt: "Show a parabola y = x^2 with a moving tangent line and dynamic slope triangle updating in real time.",
+    starterCode: String.raw`from manim import *
+
+class Main(Scene):
+    def construct(self):
+        # Differential Calculus: Instantaneous Tangent Flux
+        axes = Axes(x_range=[-3, 3, 1], y_range=[-1, 9, 2], x_length=7, y_length=5)
+        parabola = axes.plot(lambda x: x**2, color=BLUE)
+        label = axes.get_graph_label(parabola, label=r"f(x) = x^2", x_val=2)
+        
+        self.play(Create(axes), Create(parabola), Write(label))
+        
+        tangent = axes.get_tangent_line(1.5, parabola, length=4, color=YELLOW)
+        self.play(Create(tangent))
+        self.wait(1)
+`,
   },
   {
     label: "Eigenvector Shear",
     prompt: "Show a 2D Cartesian grid getting sheared by a 2x2 matrix [[1.5, 0.5], [0, 1.2]] with invariant eigenvectors.",
+    starterCode: String.raw`from manim import *
+
+class Main(LinearTransformationScene):
+    def construct(self):
+        # Linear Algebra: Spectral Eigenvector Shear
+        matrix = [[1.5, 0.5], [0, 1.2]]
+        title = Title(r"Linear Mapping: A = \begin{bmatrix} 1.5 & 0.5 \\ 0 & 1.2 \end{bmatrix}", font_size=36)
+        
+        self.play(Write(title))
+        self.apply_matrix(matrix)
+        self.wait(1)
+`,
   },
 ];
 
 const STEPS = [
   "Parsing natural prompt & formulating AST…",
-  "Generating Manim Community Edition Python script…",
+  "Streaming Manim Community Edition Python script…",
   "Committing script & triggering GitHub Actions runner…",
   "Initializing headless Linux environment & Cairo engine…",
   "Compiling LaTeX formulas & bezier vector frames…",
@@ -51,7 +152,7 @@ export function ConsolePage() {
   const [status, setStatus] = useState("idle"); // 'idle' | 'running' | 'done' | 'error'
   const [error, setError] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
-  const [currentCode, setCurrentCode] = useState("");
+  const [currentCode, setCurrentCode] = useState(DEFAULT_STARTER_CODE);
   const [activeTab, setActiveTab] = useState("viewport"); // 'viewport' | 'code'
   const [history, setHistory] = useState([]);
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
@@ -60,7 +161,6 @@ export function ConsolePage() {
   const [stepIndex, setStepIndex] = useState(0);
   const [progress, setProgress] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [gmtTime, setGmtTime] = useState("");
   const [agentModel, setAgentModel] = useState("mistral-large-4-1t-a52b");
   const [agentProvider, setAgentProvider] = useState("NVIDIA NIM");
 
@@ -73,16 +173,6 @@ export function ConsolePage() {
         if (data.provider) setAgentProvider(data.provider);
       })
       .catch(() => {});
-  }, []);
-
-  // Clock
-  useEffect(() => {
-    const updateTime = () => {
-      setGmtTime(new Date().toUTCString().slice(17, 25) + " UTC");
-    };
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
-    return () => clearInterval(interval);
   }, []);
 
   // Update prompt if URL query changes
@@ -174,7 +264,7 @@ export function ConsolePage() {
               jobId: targetJobId,
               prompt: originPrompt || "Custom Mathematical Script",
               videoUrl: finalUrl,
-              code: data.code || sourceCode || "",
+              code: data.code || sourceCode || currentCode || "",
               aspectRatio,
               quality,
               timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
@@ -199,6 +289,7 @@ export function ConsolePage() {
     }, 5000);
   };
 
+  // Real-Time Streaming Generation Handler
   const handleGenerate = async (e) => {
     e.preventDefault();
     if (!prompt.trim() || status === "running") return;
@@ -208,27 +299,91 @@ export function ConsolePage() {
     setStatus("running");
     setJobId(null);
     setStepIndex(0);
-    setProgress(0);
-    setActiveTab("viewport");
+    setProgress(5);
+    setCurrentCode(""); // Reset for real-time live typing
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/generate`, {
+      // 1. Attempt Server-Sent Events Real-Time Streaming
+      const response = await fetch(`${API_BASE_URL}/api/generate-stream`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt, aspectRatio, quality }),
       });
 
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.error || `Server returned ${res.status}`);
+      if (!response.ok || !response.body) {
+        // Fallback to standard endpoint
+        const fallbackRes = await fetch(`${API_BASE_URL}/api/generate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt, aspectRatio, quality }),
+        });
+
+        if (!fallbackRes.ok) {
+          const errJson = await fallbackRes.json().catch(() => ({}));
+          throw new Error(errJson.error || `Server returned ${fallbackRes.status}`);
+        }
+
+        const data = await fallbackRes.json();
+        if (data.code) setCurrentCode(data.code);
+        if (data.jobId) {
+          setJobId(data.jobId);
+          startPolling(data.jobId, prompt, data.code);
+        }
+        return;
       }
 
-      const data = await res.json();
-      if (!data.jobId) throw new Error("No jobId returned from API");
+      // 2. Consume real-time token stream
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let activeJobId = null;
+      let finalCode = "";
 
-      setJobId(data.jobId);
-      if (data.code) setCurrentCode(data.code);
-      startPolling(data.jobId, prompt, data.code);
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n\n");
+        buffer = lines.pop() || "";
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith("data:")) continue;
+          const dataStr = trimmed.slice(5).trim();
+          if (dataStr === "[DONE]") break;
+
+          try {
+            const data = JSON.parse(dataStr);
+            if (data.type === "start") {
+              activeJobId = data.jobId;
+              setJobId(data.jobId);
+            } else if (data.type === "chunk") {
+              finalCode += data.text;
+              setCurrentCode((prev) => prev + data.text);
+              setProgress((p) => Math.min(p + 0.35, 40));
+            } else if (data.type === "code_complete") {
+              finalCode = data.code;
+              setCurrentCode(data.code);
+              setProgress(45);
+            } else if (data.type === "dispatched") {
+              if (data.jobId) {
+                activeJobId = data.jobId;
+                setJobId(data.jobId);
+                startPolling(data.jobId, prompt, finalCode);
+              }
+            } else if (data.type === "error") {
+              throw new Error(data.error);
+            }
+          } catch (pe) {
+            // Non-JSON SSE ping line
+          }
+        }
+      }
+
+      if (activeJobId) {
+        startPolling(activeJobId, prompt, finalCode);
+      }
     } catch (err) {
       setStatus("error");
       setError(err.message || "Failed to trigger generation.");
@@ -304,15 +459,14 @@ export function ConsolePage() {
           </div>
 
           <div className="neu-topbar-center">
-            <div className="neu-led-monitor">
-              <span className="neu-led-dot" />
-              <span className="neu-led-text">
-                {status === "running"
-                  ? "SYSTEM: COMPILING VECTOR FRAMES…"
-                  : "SYSTEM: READY // CLOUD NODE 01"}
-              </span>
-            </div>
-            <div className="neu-clock">{gmtTime}</div>
+            {status === "running" && (
+              <div className="neu-led-monitor">
+                <span className="neu-led-dot" />
+                <span className="neu-led-text">
+                  COMPILING VECTOR FRAMES…
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="neu-topbar-right">
@@ -343,7 +497,10 @@ export function ConsolePage() {
                   key={i}
                   type="button"
                   className="neu-chip"
-                  onClick={() => setPrompt(chip.prompt)}
+                  onClick={() => {
+                    setPrompt(chip.prompt);
+                    if (chip.starterCode) setCurrentCode(chip.starterCode);
+                  }}
                   disabled={status === "running"}
                   data-cursor="INJECT"
                 >
@@ -437,7 +594,7 @@ export function ConsolePage() {
                 {status === "running" ? (
                   <>
                     <span className="loading-orbit" />
-                    <span>COMPILING IN CLOUD RUNNER [{elapsedSeconds}s]…</span>
+                    <span>SYNTHESIZING &amp; COMPILING [{elapsedSeconds}s]…</span>
                   </>
                 ) : (
                   <>
@@ -520,7 +677,7 @@ export function ConsolePage() {
               )}
             </div>
 
-            {/* TAB 1: 60FPS Video Viewport */}
+            {/* TAB 1: 60FPS Video Viewport / Live AST Stream */}
             {activeTab === "viewport" && (
               <div className="neu-video-well">
                 {videoUrl ? (
@@ -562,6 +719,23 @@ export function ConsolePage() {
                       </div>
                     </div>
                   </>
+                ) : status === "running" ? (
+                  /* Real-Time Live Code Stream inside Viewport */
+                  <div className="neu-live-terminal">
+                    <div className="neu-live-terminal-top">
+                      <div className="neu-live-terminal-title">
+                        <span className="green-ping" />
+                        <span>LIVE AST SYNTHESIS // REAL-TIME CODE STREAM</span>
+                      </div>
+                      <span className="neu-live-terminal-badge">
+                        {agentModel.replace("mistralai/", "").toUpperCase()}
+                      </span>
+                    </div>
+                    <pre className="neu-live-terminal-body">
+                      <code>{currentCode || "# Initializing neural AST pipeline and generating ManimCE primitives…"}</code>
+                      <span className="neu-blinking-cursor">█</span>
+                    </pre>
+                  </div>
                 ) : (
                   <div style={{ textAlign: "center", padding: "2rem" }}>
                     <div className="empty-cartesian-grid" style={{ margin: "0 auto 1.5rem" }}>
@@ -628,15 +802,6 @@ export function ConsolePage() {
         <footer className="neu-bottom-strip">
           <div className="neu-bottom-item">
             AGENT: <strong>{agentModel.replace("mistralai/", "").toUpperCase()}</strong> · {agentProvider.toUpperCase()}
-          </div>
-          <div className="neu-bottom-item">
-            ENGINE: <strong>MANIM_CE v0.18</strong>
-          </div>
-          <div className="neu-bottom-item">
-            STORAGE: <strong>10-SLOT ROTATION</strong>
-          </div>
-          <div className="neu-bottom-item">
-            STREAM: <strong>60FPS H.264 // 16:9 &amp; 9:16</strong>
           </div>
         </footer>
       </div>

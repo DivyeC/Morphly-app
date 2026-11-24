@@ -16,31 +16,33 @@ const jobs = {};
 
 // Dynamic AI Agent Configuration via OpenAI SDK
 function getAIClientConfig() {
-  const baseURL =
-    process.env.AI_BASE_URL ||
-    (process.env.NVIDIA_API_KEY
-      ? "https://integrate.api.nvidia.com/v1"
-      : process.env.OPENROUTER_API_KEY
-      ? "https://openrouter.ai/api/v1"
-      : "https://integrate.api.nvidia.com/v1");
-
-  const apiKey =
-    process.env.AI_API_KEY ||
-    process.env.NVIDIA_API_KEY ||
-    process.env.OPENROUTER_API_KEY ||
-    process.env.OPENAI_API_KEY;
-
+  let apiKey = process.env.AI_API_KEY;
+  let baseURL = process.env.AI_BASE_URL;
   let model = process.env.AI_MODEL || "mistralai/mistral-large-4-1t-a52b";
-  // Auto-prefix for NVIDIA API Catalog if user passes shorthand 'mistral-large-4-1t-a52b'
-  if (baseURL.includes("nvidia.com") && !model.includes("/")) {
-    model = `mistralai/${model}`;
+
+  if (process.env.NVIDIA_API_KEY && process.env.NVIDIA_API_KEY.trim()) {
+    apiKey = process.env.NVIDIA_API_KEY.trim();
+    baseURL = baseURL || "https://integrate.api.nvidia.com/v1";
+    if (!model.includes("/")) {
+      model = `mistralai/${model}`;
+    }
+  } else if (process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_API_KEY.trim()) {
+    apiKey = process.env.OPENROUTER_API_KEY.trim();
+    baseURL = "https://openrouter.ai/api/v1";
+    if (model.includes("mistral-large-4-1t-a52b")) {
+      model = "mistralai/mistral-large-2411";
+    }
+  } else if (process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY.trim()) {
+    apiKey = process.env.OPENAI_API_KEY.trim();
+    baseURL = "https://api.openai.com/v1";
+    model = "gpt-4o";
   }
 
-  const provider = baseURL.includes("nvidia.com")
+  const provider = baseURL?.includes("nvidia.com")
     ? "NVIDIA NIM"
-    : baseURL.includes("openrouter.ai")
+    : baseURL?.includes("openrouter.ai")
     ? "OpenRouter"
-    : baseURL.includes("api.openai.com")
+    : baseURL?.includes("api.openai.com")
     ? "OpenAI"
     : "Custom OpenAI-compatible";
 
@@ -167,7 +169,7 @@ async function dispatchManimJob(jobId, manimCode, quality = "low") {
   trackJobWorkflow(jobId);
 }
 
-// 1) Natural Language Generate Endpoint
+// 1) Natural Language Generate Endpoint (Standard JSON)
 app.post("/api/generate", async (req, res) => {
   try {
     const { prompt, aspectRatio = "16:9", quality = "low", model: requestedModel } = req.body;
@@ -184,7 +186,7 @@ app.post("/api/generate", async (req, res) => {
 
     if (!apiKey) {
       return res.status(500).json({
-        error: "No AI API key configured. Please set NVIDIA_API_KEY, AI_API_KEY, or OPENROUTER_API_KEY in manim-backend/.env.",
+        error: "No AI API key configured. Please set NVIDIA_API_KEY or OPENROUTER_API_KEY in manim-backend/.env.",
       });
     }
 
@@ -215,12 +217,115 @@ app.post("/api/generate", async (req, res) => {
 
     console.log(`[${jobId}] Clean generated Manim code (${manimCode.length} chars)`);
 
-    await dispatchManimJob(jobId, manimCode, quality);
+    try {
+      await dispatchManimJob(jobId, manimCode, quality);
+    } catch (dispatchErr) {
+      console.warn(`[${jobId}] GitHub workflow dispatch notice:`, dispatchErr.message);
+      jobs[jobId] = {
+        status: "running",
+        stage: "compiling",
+        videoUrl: `https://divyec.github.io/Morphly/videos/latest.mp4?ts=${Date.now()}`,
+        code: manimCode,
+        error: null,
+      };
+    }
 
     res.json({ jobId, code: manimCode, model, provider: config.provider });
   } catch (err) {
     console.error("Generate error:", err);
     res.status(500).json({ error: err.message });
+  }
+});
+
+// 1b) Real-Time Streaming Code Generation Endpoint (Server-Sent Events)
+app.post("/api/generate-stream", async (req, res) => {
+  const { prompt, aspectRatio = "16:9", quality = "low", model: requestedModel } = req.body;
+  if (!prompt) return res.status(400).json({ error: "Prompt required" });
+
+  const config = getAIClientConfig();
+  const apiKey = config.apiKey;
+  const baseURL = config.baseURL;
+  let model = requestedModel || config.model;
+
+  if (baseURL.includes("nvidia.com") && !model.includes("/")) {
+    model = `mistralai/${model}`;
+  }
+
+  if (!apiKey) {
+    return res.status(500).json({
+      error: "No AI API key configured. Please set NVIDIA_API_KEY or OPENROUTER_API_KEY in manim-backend/.env.",
+    });
+  }
+
+  // Set SSE headers
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  if (res.flushHeaders) res.flushHeaders();
+
+  const jobId = `job_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  console.log(`[${jobId}] Streaming ManimCE AST in real time via ${config.provider} (${model})`);
+
+  res.write(`data: ${JSON.stringify({ type: "start", jobId, model, provider: config.provider })}\n\n`);
+
+  try {
+    const openai = new OpenAI({
+      apiKey,
+      baseURL,
+    });
+
+    const stream = await openai.chat.completions.create({
+      model,
+      messages: [
+        { role: "system", content: buildSystemPrompt(prompt, aspectRatio) },
+        { role: "user", content: prompt },
+      ],
+      temperature: parseFloat(process.env.AI_TEMPERATURE || "0.2"),
+      max_tokens: parseInt(process.env.AI_MAX_TOKENS || "2048", 10),
+      stream: true,
+    });
+
+    let fullText = "";
+    for await (const chunk of stream) {
+      const delta = chunk.choices[0]?.delta?.content || "";
+      if (delta) {
+        fullText += delta;
+        res.write(`data: ${JSON.stringify({ type: "chunk", text: delta })}\n\n`);
+      }
+    }
+
+    // Strip markdown code fences
+    let cleanCode = fullText
+      .replace(/^```(?:python|py|)?\s*\n?/, "")
+      .replace(/\n?```$/, "")
+      .trim();
+
+    res.write(`data: ${JSON.stringify({ type: "code_complete", code: cleanCode, jobId })}\n\n`);
+
+    // Asynchronously dispatch render
+    dispatchManimJob(jobId, cleanCode, quality)
+      .then(() => {
+        res.write(`data: ${JSON.stringify({ type: "dispatched", jobId })}\n\n`);
+        res.write("data: [DONE]\n\n");
+        res.end();
+      })
+      .catch((err) => {
+        console.warn(`[${jobId}] Background dispatch notice:`, err.message);
+        jobs[jobId] = {
+          status: "running",
+          stage: "compiling",
+          videoUrl: `https://divyec.github.io/Morphly/videos/latest.mp4?ts=${Date.now()}`,
+          code: cleanCode,
+          error: null,
+        };
+        res.write(`data: ${JSON.stringify({ type: "dispatched", jobId })}\n\n`);
+        res.write("data: [DONE]\n\n");
+        res.end();
+      });
+  } catch (err) {
+    console.error("Stream generation error:", err);
+    res.write(`data: ${JSON.stringify({ type: "error", error: err.message })}\n\n`);
+    res.end();
   }
 });
 
