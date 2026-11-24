@@ -157,6 +157,14 @@ export function ConsolePage() {
   const [history, setHistory] = useState([]);
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [showInlineScript, setShowInlineScript] = useState(false);
+
+  const terminalRef = React.useRef(null);
+  useEffect(() => {
+    if (status === "running" && terminalRef.current) {
+      terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
+    }
+  }, [currentCode, status]);
 
   const [stepIndex, setStepIndex] = useState(0);
   const [progress, setProgress] = useState(0);
@@ -249,7 +257,7 @@ export function ConsolePage() {
         const res = await fetch(`${API_BASE_URL}/api/status/${targetJobId}`);
         if (res.ok) {
           const data = await res.json();
-          if (data.code && !currentCode) {
+          if (data.code) {
             setCurrentCode(data.code);
           }
           if (data.status === "done") {
@@ -260,11 +268,16 @@ export function ConsolePage() {
             const finalUrl = data.videoUrl || fallbackUrl;
             setVideoUrl(finalUrl);
 
+            const resolvedCode = data.code || sourceCode || currentCode || "";
+            if (resolvedCode) {
+              setCurrentCode(resolvedCode);
+            }
+
             recordSpecimen({
               jobId: targetJobId,
               prompt: originPrompt || "Custom Mathematical Script",
               videoUrl: finalUrl,
-              code: data.code || sourceCode || currentCode || "",
+              code: resolvedCode,
               aspectRatio,
               quality,
               timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
@@ -338,6 +351,7 @@ export function ConsolePage() {
       let buffer = "";
       let activeJobId = null;
       let finalCode = "";
+      let pollingStarted = false;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -367,7 +381,8 @@ export function ConsolePage() {
               setCurrentCode(data.code);
               setProgress(45);
             } else if (data.type === "dispatched") {
-              if (data.jobId) {
+              if (data.jobId && !pollingStarted) {
+                pollingStarted = true;
                 activeJobId = data.jobId;
                 setJobId(data.jobId);
                 startPolling(data.jobId, prompt, finalCode);
@@ -381,7 +396,8 @@ export function ConsolePage() {
         }
       }
 
-      if (activeJobId) {
+      if (activeJobId && !pollingStarted) {
+        pollingStarted = true;
         startPolling(activeJobId, prompt, finalCode);
       }
     } catch (err) {
@@ -699,7 +715,14 @@ export function ConsolePage() {
                         <span>STREAM ONLINE // 60FPS</span>
                       </div>
 
-                      <div style={{ display: "flex", gap: "0.5rem" }}>
+                      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          className={`neu-pill-btn ${showInlineScript ? "active" : ""}`}
+                          onClick={() => setShowInlineScript(!showInlineScript)}
+                        >
+                          {showInlineScript ? "HIDE SCRIPT ▲" : "VIEW SCRIPT ▼"}
+                        </button>
                         <button
                           type="button"
                           className="neu-pill-btn"
@@ -718,6 +741,35 @@ export function ConsolePage() {
                         </a>
                       </div>
                     </div>
+
+                    {showInlineScript && (
+                      <div className="neu-inline-code-drawer">
+                        <div className="neu-inline-code-header">
+                          <span>GENERATED MANIMCE SCRIPT</span>
+                          <div style={{ display: "flex", gap: "0.4rem" }}>
+                            <button
+                              type="button"
+                              className="neu-pill-btn"
+                              style={{ padding: "0.2rem 0.6rem", fontSize: "0.65rem" }}
+                              onClick={handleCopyCode}
+                            >
+                              {copiedCode ? "✓ COPIED" : "COPY SCRIPT"}
+                            </button>
+                            <button
+                              type="button"
+                              className="neu-pill-btn"
+                              style={{ padding: "0.2rem 0.6rem", fontSize: "0.65rem" }}
+                              onClick={() => setActiveTab("code")}
+                            >
+                              EDIT IN STUDIO →
+                            </button>
+                          </div>
+                        </div>
+                        <pre className="neu-inline-code-body">
+                          <code>{currentCode || "# No script recorded"}</code>
+                        </pre>
+                      </div>
+                    )}
                   </>
                 ) : status === "running" ? (
                   /* Real-Time Live Code Stream inside Viewport */
@@ -731,7 +783,7 @@ export function ConsolePage() {
                         {agentModel.replace("mistralai/", "").toUpperCase()}
                       </span>
                     </div>
-                    <pre className="neu-live-terminal-body">
+                    <pre ref={terminalRef} className="neu-live-terminal-body">
                       <code>{currentCode || "# Initializing neural AST pipeline and generating ManimCE primitives…"}</code>
                       <span className="neu-blinking-cursor">█</span>
                     </pre>

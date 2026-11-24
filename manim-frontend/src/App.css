@@ -2828,6 +2828,46 @@ body {
   margin-top: 1rem;
 }
 
+/* Inline Code Script Drawer under Viewport */
+.neu-inline-code-drawer {
+  margin-top: 0.9rem;
+  width: 100%;
+  background-color: #030408;
+  border: 1px solid rgba(0, 240, 255, 0.25);
+  border-radius: 10px;
+  overflow: hidden;
+  text-align: left;
+  box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.9);
+}
+
+.neu-inline-code-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0.9rem;
+  background-color: #070912;
+  border-bottom: 1px solid rgba(0, 240, 255, 0.15);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--iri-cyan);
+  letter-spacing: 0.05em;
+}
+
+.neu-inline-code-body {
+  padding: 0.9rem 1.1rem;
+  max-height: 240px;
+  overflow-y: auto;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  line-height: 1.55;
+  color: #38bdf8;
+  margin: 0;
+  white-space: pre-wrap;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 240, 255, 0.3) #030408;
+}
+
 /* Recessed Code Editor Well */
 .neu-code-well {
   background-color: var(--neu-dark-well);
