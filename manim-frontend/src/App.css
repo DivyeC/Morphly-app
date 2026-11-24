@@ -2238,7 +2238,7 @@ body {
    ========================================================================== */
 
 :root {
-  --neu-bezel: #07070a;
+  --neu-bezel: #ffea00;
   --neu-base: #030304;
   --neu-card: #09090c;
   --neu-dark-well: #020203;
@@ -2248,7 +2248,7 @@ body {
   --neu-text-muted: #8c8d96;
 }
 
-/* 1. Full-Viewport Stealth Hardware Outer Bezel Frame */
+/* 1. Full-Viewport Yellow Hardware Outer Bezel Frame */
 .neu-viewport-bezel {
   position: fixed;
   top: 0;
@@ -2257,11 +2257,11 @@ body {
   height: 100vh;
   height: 100dvh;
   background-color: var(--neu-bezel);
-  padding: 10px;
+  padding: 12px;
   overflow: hidden;
   z-index: 50;
   box-sizing: border-box;
-  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.95);
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.45), 0 0 40px rgba(255, 234, 0, 0.25);
 }
 
 /* 2. Softly Rounded Inner Hardware Deck */
@@ -2323,19 +2323,19 @@ body {
 }
 
 .neu-pill-btn:hover {
-  color: #ffaa00;
+  color: var(--iri-cyan);
   box-shadow: 5px 5px 14px var(--neu-shadow-dark),
               -3px -3px 10px var(--neu-shadow-light),
-              0 0 10px rgba(255, 170, 0, 0.15);
-  border-color: rgba(255, 170, 0, 0.4);
+              0 0 10px rgba(0, 240, 255, 0.2);
+  border-color: rgba(0, 240, 255, 0.4);
 }
 
 .neu-pill-btn:active, .neu-pill-btn.active {
   background-color: var(--neu-dark-well);
   box-shadow: inset 3px 3px 8px var(--neu-shadow-dark),
               inset -2px -2px 6px var(--neu-shadow-light);
-  color: #ffaa00;
-  border-color: rgba(255, 170, 0, 0.5);
+  color: var(--iri-cyan);
+  border-color: rgba(0, 240, 255, 0.5);
   transform: translateY(1px);
 }
 
@@ -2379,15 +2379,15 @@ body {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #ffaa00;
-  box-shadow: 0 0 10px rgba(255, 170, 0, 0.8);
+  background: var(--iri-cyan);
+  box-shadow: 0 0 10px var(--iri-cyan), 0 0 15px rgba(0, 240, 255, 0.6);
   animation: pulseNode 2s infinite ease-in-out;
 }
 
 .neu-led-text {
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: #ffaa00;
+  color: var(--iri-cyan);
   font-weight: 700;
   letter-spacing: 0.06em;
 }
@@ -2403,7 +2403,7 @@ body {
   font-size: 0.8rem;
   font-weight: 800;
   letter-spacing: 0.1em;
-  color: #ffaa00;
+  color: var(--iri-cyan);
 }
 
 /* Main Console Split Workspace */
@@ -2425,7 +2425,7 @@ body {
   overflow-y: auto;
   max-height: 100%;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 170, 0, 0.25) var(--neu-dark-well);
+  scrollbar-color: rgba(0, 240, 255, 0.3) var(--neu-dark-well);
 }
 
 .neu-pane-column::-webkit-scrollbar {
@@ -2438,12 +2438,12 @@ body {
 }
 
 .neu-pane-column::-webkit-scrollbar-thumb {
-  background: rgba(255, 170, 0, 0.25);
+  background: rgba(0, 240, 255, 0.3);
   border-radius: 4px;
 }
 
 .neu-pane-column::-webkit-scrollbar-thumb:hover {
-  background: #ffaa00;
+  background: var(--iri-cyan);
 }
 
 .neu-panel-header {
@@ -2466,7 +2466,7 @@ body {
 .neu-panel-sub {
   font-family: var(--font-mono);
   font-size: 0.68rem;
-  color: #ffaa00;
+  color: var(--iri-cyan);
 }
 
 /* Neumorphic Inspiration Chips */
@@ -2493,17 +2493,17 @@ body {
 
 .neu-chip:hover:not(:disabled) {
   color: #ffffff;
-  border-color: rgba(255, 170, 0, 0.4);
+  border-color: rgba(0, 240, 255, 0.4);
   box-shadow: 4px 4px 10px var(--neu-shadow-dark),
               -3px -3px 8px var(--neu-shadow-light),
-              0 0 10px rgba(255, 170, 0, 0.15);
+              0 0 10px rgba(0, 240, 255, 0.2);
 }
 
 .neu-chip:active {
   background-color: var(--neu-dark-well);
   box-shadow: inset 2px 2px 6px var(--neu-shadow-dark),
               inset -2px -2px 6px var(--neu-shadow-light);
-  color: #ffaa00;
+  color: var(--iri-cyan);
 }
 
 /* Neumorphic Recessed Form Elements */
@@ -2534,7 +2534,7 @@ body {
 .neu-input-count {
   font-family: var(--font-mono);
   font-size: 0.68rem;
-  color: #ffaa00;
+  color: var(--iri-cyan);
 }
 
 .neu-textarea {
@@ -2601,16 +2601,16 @@ body {
 }
 
 .neu-dial-option.active {
-  background-color: #121218;
-  color: #ffaa00;
+  background-color: #101015;
+  color: var(--iri-cyan);
   font-weight: 700;
   box-shadow: 3px 3px 8px var(--neu-shadow-dark),
               -2px -2px 6px var(--neu-shadow-light),
-              0 0 10px rgba(255, 170, 0, 0.15);
-  border: 1px solid rgba(255, 170, 0, 0.35);
+              0 0 10px rgba(0, 240, 255, 0.2);
+  border: 1px solid rgba(0, 240, 255, 0.35);
 }
 
-/* Primary Execution Button (Neumorphic Extrusion in Stealth Dark Obsidian & Amber Accent) */
+/* Primary Execution Button (Neumorphic Extrusion with Cyan Accents & Hover Glow) */
 .neu-execute-btn {
   width: 100%;
   padding: 1.15rem;
@@ -2618,9 +2618,9 @@ body {
   background: #0e0e14;
   box-shadow: 6px 6px 18px var(--neu-shadow-dark),
               -4px -4px 12px var(--neu-shadow-light),
-              0 0 20px rgba(255, 170, 0, 0.12);
-  border: 1px solid rgba(255, 170, 0, 0.35);
-  color: #ffaa00;
+              0 0 20px rgba(0, 240, 255, 0.15);
+  border: 1px solid rgba(0, 240, 255, 0.4);
+  color: var(--iri-cyan);
   font-family: var(--font-mono);
   font-size: 0.88rem;
   font-weight: 800;
@@ -2635,11 +2635,11 @@ body {
 
 .neu-execute-btn:hover:not(:disabled) {
   background: #14141c;
-  border-color: #ffaa00;
-  color: #ffc04d;
+  border-color: var(--iri-cyan);
+  color: #ffffff;
   box-shadow: 8px 8px 24px var(--neu-shadow-dark),
               -5px -5px 16px var(--neu-shadow-light),
-              0 0 25px rgba(255, 170, 0, 0.3);
+              0 0 30px rgba(0, 240, 255, 0.4);
   transform: translateY(-2px);
 }
 
@@ -2663,7 +2663,7 @@ body {
   box-shadow: inset 4px 4px 12px var(--neu-shadow-dark),
               inset -3px -3px 8px var(--neu-shadow-light);
   border-radius: 16px;
-  border: 1px solid rgba(255, 170, 0, 0.25);
+  border: 1px solid rgba(0, 240, 255, 0.3);
 }
 
 .neu-progress-rail {
@@ -2678,9 +2678,9 @@ body {
 
 .neu-progress-bar {
   height: 100%;
-  background: linear-gradient(90deg, #ffaa00 0%, #ff7700 100%);
+  background: var(--iri-cyan);
   border-radius: 999px;
-  box-shadow: 0 0 12px rgba(255, 170, 0, 0.6);
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.8);
   transition: width 0.3s ease;
 }
 
@@ -2708,13 +2708,13 @@ body {
 }
 
 .neu-tab-btn.active {
-  background-color: #121218;
-  color: #ffaa00;
+  background-color: #101015;
+  color: var(--iri-cyan);
   font-weight: 700;
   box-shadow: 3px 3px 8px var(--neu-shadow-dark),
               -2px -2px 6px var(--neu-shadow-light),
-              0 0 10px rgba(255, 170, 0, 0.2);
-  border: 1px solid rgba(255, 170, 0, 0.35);
+              0 0 10px rgba(0, 240, 255, 0.2);
+  border: 1px solid rgba(0, 240, 255, 0.35);
 }
 
 /* Recessed Video Display Well */
@@ -2808,7 +2808,7 @@ body {
 }
 
 .neu-bottom-item strong {
-  color: #ffaa00;
+  color: var(--iri-cyan);
 }
 
 /* Responsive */

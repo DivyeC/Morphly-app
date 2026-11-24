@@ -12,7 +12,7 @@ export function BentoShowcase() {
         </div>
         <h2 className="section-headline">Architected for Mathematical Depth</h2>
         <p className="section-description">
-          A high-performance animation framework built for publication-grade mathematical reasoning, responsive 3D spatial depth, and cross-format publication.
+          A high-performance animation framework built for publication-grade mathematical reasoning.
         </p>
       </div>
 

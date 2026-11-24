@@ -452,7 +452,7 @@ export function ConsolePage() {
             {status === "running" && (
               <div className="neu-telemetry-well">
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.72rem", color: "#ffaa00", fontWeight: 700 }}>
+                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.72rem", color: "var(--iri-cyan)", fontWeight: 700 }}>
                     PIPELINE TELEMETRY
                   </span>
                   <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.68rem", color: "var(--neu-text-muted)" }}>
@@ -567,7 +567,7 @@ export function ConsolePage() {
                     <div className="empty-cartesian-grid" style={{ margin: "0 auto 1.5rem" }}>
                       <span className="axis-glyph x-axis" />
                       <span className="axis-glyph y-axis" />
-                      <span className="center-node" style={{ color: "#ffaa00" }}>⊙</span>
+                      <span className="center-node" style={{ color: "var(--iri-cyan)" }}>⊙</span>
                     </div>
                     <h3 style={{ fontFamily: "var(--font-serif)", fontSize: "1.7rem", color: "var(--neu-text-primary)", marginBottom: "0.4rem" }}>
                       Viewport Standby
