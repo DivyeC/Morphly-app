@@ -2238,7 +2238,7 @@ body {
    ========================================================================== */
 
 :root {
-  --neu-bezel: #ffea00;
+  --neu-bezel: #ffaa00;
   --neu-base: #030304;
   --neu-card: #09090c;
   --neu-dark-well: #020203;
@@ -2248,7 +2248,7 @@ body {
   --neu-text-muted: #8c8d96;
 }
 
-/* 1. Full-Viewport Yellow Hardware Outer Bezel Frame */
+/* 1. Full-Viewport Yellow-Orange Hardware Outer Bezel Frame */
 .neu-viewport-bezel {
   position: fixed;
   top: 0;
@@ -2261,7 +2261,7 @@ body {
   overflow: hidden;
   z-index: 50;
   box-sizing: border-box;
-  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.45), 0 0 40px rgba(255, 234, 0, 0.25);
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.45), 0 0 40px rgba(255, 170, 0, 0.25);
 }
 
 /* 2. Softly Rounded Inner Hardware Deck */
