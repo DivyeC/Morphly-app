@@ -245,8 +245,12 @@ body {
    ========================================================================== */
 
 .hero-manifesto-section {
-  padding: 5rem 2rem 4rem;
-  max-width: 1400px;
+  min-height: calc(100vh - 68px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 3rem 3.5rem 3.5rem;
+  max-width: 1240px;
   margin: 0 auto;
   width: 100%;
   border-bottom: 1px solid var(--border-hairline);
@@ -260,7 +264,7 @@ body {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   color: var(--ink-ash);
-  margin-bottom: 2.5rem;
+  margin-bottom: 1.75rem;
   letter-spacing: 0.06em;
 }
 
@@ -276,14 +280,14 @@ body {
 }
 
 .hero-masked-wrapper {
-  margin-bottom: 2.5rem;
+  margin-bottom: 1.65rem;
 }
 
 .hero-manifesto-title {
   font-family: var(--font-serif);
-  font-size: clamp(2.8rem, 6.5vw, 5.8rem);
+  font-size: clamp(2.5rem, 5.2vw, 4.75rem);
   font-weight: 400;
-  line-height: 1.05;
+  line-height: 1.06;
   color: var(--ink-bone);
   letter-spacing: -0.015em;
 }
@@ -1745,19 +1749,20 @@ body {
 .hero-spatial-grid {
   display: grid;
   grid-template-columns: 1.1fr 1fr;
-  gap: 3.5rem;
+  gap: 4rem;
   align-items: center;
 }
 
 .hero-editorial-column {
   display: flex;
   flex-direction: column;
+  justify-content: center;
 }
 
 .hero-3d-column {
   position: relative;
   width: 100%;
-  height: 480px;
+  height: 440px;
   display: flex;
   align-items: center;
   justify-content: center;
