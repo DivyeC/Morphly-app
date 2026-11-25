@@ -165,7 +165,6 @@ export function ConsolePage() {
   const [history, setHistory] = useState([]);
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
-  const [showInlineScript, setShowInlineScript] = useState(false);
   const [sampleIndex, setSampleIndex] = useState(0);
 
   const handleUseSamplePrompt = () => {
@@ -682,7 +681,7 @@ export function ConsolePage() {
                   className={`neu-tab-btn ${activeTab === "code" ? "active" : ""}`}
                   onClick={() => setActiveTab("code")}
                 >
-                  MANIM_CE SCRIPT {"//"} 02 {currentCode ? "●" : ""}
+                  INSPECT CODE {currentCode ? "●" : ""}
                 </button>
               </div>
 
@@ -716,20 +715,6 @@ export function ConsolePage() {
                       </div>
 
                       <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-                        <button
-                          type="button"
-                          className={`neu-pill-btn ${showInlineScript ? "active" : ""}`}
-                          onClick={() => setShowInlineScript(!showInlineScript)}
-                        >
-                          {showInlineScript ? "HIDE SCRIPT ▲" : "VIEW SCRIPT ▼"}
-                        </button>
-                        <button
-                          type="button"
-                          className="neu-pill-btn"
-                          onClick={() => setActiveTab("code")}
-                        >
-                          INSPECT CODE →
-                        </button>
                         <a
                           href={videoUrl}
                           download={`morphly_${jobId || "specimen"}.mp4`}
@@ -741,35 +726,6 @@ export function ConsolePage() {
                         </a>
                       </div>
                     </div>
-
-                    {showInlineScript && (
-                      <div className="neu-inline-code-drawer">
-                        <div className="neu-inline-code-header">
-                          <span>GENERATED MANIMCE SCRIPT</span>
-                          <div style={{ display: "flex", gap: "0.4rem" }}>
-                            <button
-                              type="button"
-                              className="neu-pill-btn"
-                              style={{ padding: "0.2rem 0.6rem", fontSize: "0.65rem" }}
-                              onClick={handleCopyCode}
-                            >
-                              {copiedCode ? "✓ COPIED" : "COPY SCRIPT"}
-                            </button>
-                            <button
-                              type="button"
-                              className="neu-pill-btn"
-                              style={{ padding: "0.2rem 0.6rem", fontSize: "0.65rem" }}
-                              onClick={() => setActiveTab("code")}
-                            >
-                              EDIT IN STUDIO →
-                            </button>
-                          </div>
-                        </div>
-                        <pre className="neu-inline-code-body">
-                          <code>{currentCode || "# No script recorded"}</code>
-                        </pre>
-                      </div>
-                    )}
                   </>
                 ) : status === "running" ? (
                   /* Real-Time Live Code Stream inside Viewport */

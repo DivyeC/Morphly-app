@@ -2489,8 +2489,8 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 0.65rem 0.95rem;
-  background-color: #0b0d14;
-  border: 1px solid rgba(0, 240, 255, 0.25);
+  background-color: var(--neu-card);
+  border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 12px;
   color: var(--neu-text-primary);
   font-family: var(--font-mono);
@@ -2502,10 +2502,9 @@ body {
 }
 
 .neu-sample-btn:hover:not(:disabled) {
-  background-color: #111420;
-  border-color: var(--iri-cyan);
+  background-color: #121318;
+  border-color: rgba(255, 255, 255, 0.16);
   color: #ffffff;
-  box-shadow: 0 0 16px rgba(0, 240, 255, 0.25);
   transform: translateY(-1px);
 }
 
@@ -2531,10 +2530,10 @@ body {
 }
 
 .neu-sample-tag {
-  background: rgba(0, 240, 255, 0.08);
-  border: 1px solid rgba(0, 240, 255, 0.2);
-  color: var(--neu-text-primary);
-  padding: 0.2rem 0.6rem;
+  background: transparent;
+  border: none;
+  color: var(--neu-text-muted);
+  padding: 0.2rem 0.5rem;
   border-radius: 6px;
   font-size: 0.68rem;
   margin: 0 0.5rem;
@@ -2931,15 +2930,22 @@ body {
   border-radius: 12px;
   background-color: #000;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+  object-fit: contain;
 }
 
 .neu-video-screen.ratio-cinema {
   aspect-ratio: 16 / 9;
+  max-height: 460px;
 }
 
 .neu-video-screen.ratio-vertical {
   aspect-ratio: 9 / 16;
-  max-width: 300px;
+  width: auto;
+  height: 460px;
+  max-height: 60vh;
+  max-width: 100%;
+  margin: 0 auto;
+  display: block;
 }
 
 .neu-video-action-row {
