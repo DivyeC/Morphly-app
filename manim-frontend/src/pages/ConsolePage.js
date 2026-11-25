@@ -513,7 +513,6 @@ export function ConsolePage() {
           <section className="neu-pane-column neu-raised">
             <div className="neu-panel-header">
               <span className="neu-panel-title">01 // FORMULATION PARAMETERS</span>
-              <span className="neu-panel-sub">MANIM_CE v0.18</span>
             </div>
 
             {/* Single Sample Prompt Action Button */}
@@ -681,7 +680,7 @@ export function ConsolePage() {
                   className={`neu-tab-btn ${activeTab === "code" ? "active" : ""}`}
                   onClick={() => setActiveTab("code")}
                 >
-                  INSPECT CODE {currentCode ? "●" : ""}
+                  INSPECT CODE {"//"} 02 {currentCode ? "●" : ""}
                 </button>
               </div>
 
