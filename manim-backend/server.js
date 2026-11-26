@@ -569,6 +569,21 @@ app.post("/api/render-custom", async (req, res) => {
   }
 });
 
+// In-memory cache of rendered MP4 buffers (retains last 15 videos)
+const videoCache = {};
+const videoCacheOrder = [];
+
+function cacheVideoBuffer(jobId, buffer) {
+  videoCache[jobId] = buffer;
+  videoCacheOrder.push(jobId);
+  if (videoCacheOrder.length > 15) {
+    const oldest = videoCacheOrder.shift();
+    if (oldest && oldest !== jobId) {
+      delete videoCache[oldest];
+    }
+  }
+}
+
 // 3) Status Endpoint
 app.get("/api/status/:jobId", (req, res) => {
   const { jobId } = req.params;
@@ -584,6 +599,59 @@ app.get("/api/status/:jobId", (req, res) => {
     code: job.code || "",
     message: job.error,
   });
+});
+
+// 4) Direct MP4 Video Stream Endpoint (bypasses GitHub Pages CDN lag & stale latest.mp4)
+app.get("/api/video/:jobId", async (req, res) => {
+  const { jobId } = req.params;
+  let buffer = videoCache[jobId];
+
+  if (!buffer) {
+    const owner = process.env.GITHUB_OWNER;
+    const repo = process.env.GITHUB_REPO;
+    const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/gh-pages/videos/${jobId}.mp4`;
+    try {
+      const response = await fetch(rawUrl);
+      if (response.ok) {
+        const arrayBuf = await response.arrayBuffer();
+        buffer = Buffer.from(arrayBuf);
+        cacheVideoBuffer(jobId, buffer);
+      }
+    } catch (e) {
+      console.warn(`[${jobId}] Could not fetch raw video:`, e.message);
+    }
+  }
+
+  if (!buffer) {
+    return res.status(404).json({ error: "Video not found" });
+  }
+
+  const total = buffer.length;
+  const range = req.headers.range;
+
+  if (range) {
+    const parts = range.replace(/bytes=/, "").split("-");
+    const start = parseInt(parts[0], 10);
+    const end = parts[1] ? parseInt(parts[1], 10) : total - 1;
+    const chunkSize = end - start + 1;
+
+    res.writeHead(206, {
+      "Content-Range": `bytes ${start}-${end}/${total}`,
+      "Accept-Ranges": "bytes",
+      "Content-Length": chunkSize,
+      "Content-Type": "video/mp4",
+      "Cache-Control": "no-store",
+    });
+    res.end(buffer.subarray(start, end + 1));
+  } else {
+    res.writeHead(200, {
+      "Content-Length": total,
+      "Accept-Ranges": "bytes",
+      "Content-Type": "video/mp4",
+      "Cache-Control": "no-store",
+    });
+    res.end(buffer);
+  }
 });
 
 // Accurate workflow runner tracking
@@ -656,30 +724,56 @@ async function trackJobWorkflow(jobId) {
 
         if (run.data.status === "completed") {
           if (run.data.conclusion === "success") {
-            console.log(`[${jobId}] Render succeeded! Activating video stream...`);
+            console.log(`[${jobId}] Render succeeded! Fetching rendered MP4 for ${jobId}...`);
 
-            const jobVideoUrl = `https://${owner}.github.io/${repo}/videos/${jobId}.mp4`;
-            const latestVideoUrl = `https://${owner}.github.io/${repo}/videos/latest.mp4?ts=${Date.now()}`;
+            const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/gh-pages/videos/${jobId}.mp4`;
+            const pagesJobUrl = `https://${owner}.github.io/${repo}/videos/${jobId}.mp4`;
+            let fetched = false;
 
-            // Instantly mark done so the frontend transitions from 94% to 100% immediately!
-            job.status = "done";
-            job.stage = "complete";
-            job.videoUrl = latestVideoUrl;
-
-            // Probe for unique job video file in background
-            (async () => {
-              for (let attempt = 0; attempt < 8; attempt++) {
-                await new Promise((r) => setTimeout(r, 4000));
-                try {
-                  const head = await axios.head(jobVideoUrl, { timeout: 3000 });
-                  if (head.status === 200) {
-                    job.videoUrl = jobVideoUrl;
-                    console.log(`[${jobId}] Confirmed unique video URL is live: ${jobVideoUrl}`);
+            // Fetch exact job MP4 directly from gh-pages commit (bypasses GitHub Pages CDN delay)
+            for (let attempt = 0; attempt < 6; attempt++) {
+              try {
+                const videoRes = await fetch(rawUrl);
+                if (videoRes.ok) {
+                  const arrBuf = await videoRes.arrayBuffer();
+                  const buf = Buffer.from(arrBuf);
+                  if (buf.length > 0) {
+                    cacheVideoBuffer(jobId, buf);
+                    fetched = true;
+                    console.log(`[${jobId}] Cached exact MP4 (${buf.length} bytes) from gh-pages.`);
                     break;
                   }
-                } catch (e) {}
+                }
+              } catch (e) {
+                console.warn(`[${jobId}] Fetch attempt ${attempt + 1} warning:`, e.message);
               }
-            })();
+              await new Promise((r) => setTimeout(r, 1500));
+            }
+
+            if (fetched) {
+              job.status = "done";
+              job.stage = "complete";
+              job.videoUrl = `http://localhost:${PORT}/api/video/${jobId}`;
+              return;
+            }
+
+            // Fallback: wait for unique job URL on GitHub Pages before returning
+            for (let attempt = 0; attempt < 10; attempt++) {
+              try {
+                const head = await fetch(pagesJobUrl, { method: "HEAD" });
+                if (head.ok) {
+                  job.status = "done";
+                  job.stage = "complete";
+                  job.videoUrl = `${pagesJobUrl}?ts=${Date.now()}`;
+                  return;
+                }
+              } catch (e) {}
+              await new Promise((r) => setTimeout(r, 3000));
+            }
+
+            job.status = "done";
+            job.stage = "complete";
+            job.videoUrl = `https://${owner}.github.io/${repo}/videos/latest.mp4?ts=${Date.now()}`;
             return;
           } else {
             job.status = "error";
