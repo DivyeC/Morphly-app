@@ -2633,6 +2633,44 @@ body {
   color: rgba(136, 141, 153, 0.6);
 }
 
+/* AI Model Dropdown */
+.neu-model-row {
+  margin-bottom: 1.25rem;
+}
+
+.neu-model-select {
+  width: 100%;
+  background-color: var(--neu-dark-well);
+  box-shadow: inset 3px 3px 8px var(--neu-shadow-dark),
+              inset -2px -2px 6px var(--neu-shadow-light);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  padding: 0.65rem 0.9rem;
+  color: var(--neu-text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.neu-model-select:hover:not(:disabled),
+.neu-model-select:focus {
+  border-color: rgba(0, 240, 255, 0.4);
+}
+
+.neu-model-select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.neu-model-select option,
+.neu-model-select optgroup {
+  background-color: #0b0c10;
+  color: var(--neu-text-primary);
+}
+
 /* Neumorphic Dials */
 .neu-dials-row {
   display: grid;

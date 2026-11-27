@@ -14,13 +14,43 @@ app.use(express.json());
 // In-memory job store
 const jobs = {};
 
+// Curated Free-Tier AI Models (NVIDIA NIM & OpenRouter)
+const FREE_TIER_MODELS = [
+  { id: "mistralai/mistral-large-4-1t-a52b", label: "Mistral Large 4 (1T Reasoning)", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
+  { id: "nvidia/nemotron-3-ultra-550b-a55b", label: "Nemotron 3 Ultra 550B", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
+  { id: "nvidia/nemotron-3.5-lightning-30b-a3b", label: "Nemotron 3.5 Lightning 30B (Fast)", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
+  { id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", label: "Nemotron 3 Nano 30B Reasoning", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
+  { id: "google/gemma-3-12b-it", label: "Gemma 3 12B Instruct", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
+  { id: "nvidia/nemotron-3-ultra-550b-a55b:free", label: "Nemotron 3 Ultra 550B (:free)", provider: "openrouter", group: "OpenRouter (Free Tier)" },
+  { id: "nvidia/nemotron-3.5-lightning:free", label: "Nemotron 3.5 Lightning (:free)", provider: "openrouter", group: "OpenRouter (Free Tier)" },
+  { id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", label: "Nemotron 3 Nano Reasoning (:free)", provider: "openrouter", group: "OpenRouter (Free Tier)" },
+  { id: "google/gemma-4-31b-it:free", label: "Gemma 4 31B Instruct (:free)", provider: "openrouter", group: "OpenRouter (Free Tier)" },
+  { id: "google/gemma-4-26b-a4b-it:free", label: "Gemma 4 26B Instruct (:free)", provider: "openrouter", group: "OpenRouter (Free Tier)" },
+];
+
 // Dynamic AI Agent Configuration via OpenAI SDK
-function getAIClientConfig() {
+function getAIClientConfig(requestedModel, requestedProvider) {
   let apiKey = process.env.AI_API_KEY;
   let baseURL = process.env.AI_BASE_URL;
-  let model = process.env.AI_MODEL || "mistralai/mistral-large-4-1t-a52b";
+  let model = requestedModel || process.env.AI_MODEL || "mistralai/mistral-large-4-1t-a52b";
 
-  if (process.env.NVIDIA_API_KEY && process.env.NVIDIA_API_KEY.trim()) {
+  const wantsOpenRouter =
+    requestedProvider === "openrouter" ||
+    (requestedModel && requestedModel.endsWith(":free"));
+  const wantsNvidia =
+    requestedProvider === "nvidia" ||
+    (requestedModel && !requestedModel.endsWith(":free") && process.env.NVIDIA_API_KEY?.trim());
+
+  if (wantsOpenRouter && process.env.OPENROUTER_API_KEY?.trim()) {
+    apiKey = process.env.OPENROUTER_API_KEY.trim();
+    baseURL = "https://openrouter.ai/api/v1";
+  } else if (wantsNvidia && process.env.NVIDIA_API_KEY?.trim()) {
+    apiKey = process.env.NVIDIA_API_KEY.trim();
+    baseURL = "https://integrate.api.nvidia.com/v1";
+    if (!model.includes("/")) {
+      model = `mistralai/${model}`;
+    }
+  } else if (process.env.NVIDIA_API_KEY && process.env.NVIDIA_API_KEY.trim()) {
     apiKey = process.env.NVIDIA_API_KEY.trim();
     baseURL = baseURL || "https://integrate.api.nvidia.com/v1";
     if (!model.includes("/")) {
@@ -29,9 +59,8 @@ function getAIClientConfig() {
   } else if (process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_API_KEY.trim()) {
     apiKey = process.env.OPENROUTER_API_KEY.trim();
     baseURL = "https://openrouter.ai/api/v1";
-    // If user specified nvidia-specific mistral-large-4-1t-a52b, route to available mistral-large on OpenRouter
     if (model.includes("mistral-large-4-1t-a52b") || model.includes("mistral-large-2411")) {
-      model = "mistralai/mistral-large-2407";
+      model = "nvidia/nemotron-3.5-lightning:free";
     }
   } else if (process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY.trim()) {
     apiKey = process.env.OPENAI_API_KEY.trim();
@@ -42,7 +71,7 @@ function getAIClientConfig() {
   const provider = baseURL?.includes("nvidia.com")
     ? "NVIDIA NIM"
     : baseURL?.includes("openrouter.ai")
-    ? "OpenRouter (Mistral)"
+    ? "OpenRouter"
     : baseURL?.includes("api.openai.com")
     ? "OpenAI"
     : "Custom OpenAI-compatible";
@@ -69,6 +98,7 @@ app.get("/api/config", (req, res) => {
     model: process.env.AI_MODEL || model,
     baseURL,
     isConfigured: !!apiKey,
+    availableModels: FREE_TIER_MODELS,
   });
 });
 
@@ -300,13 +330,13 @@ async function dispatchManimJob(jobId, manimCode, quality = "low") {
 
 // 1) Natural Language Generate Endpoint (Standard JSON)
 app.post("/api/generate", async (req, res) => {
-  const { prompt, aspectRatio = "16:9", quality = "low", model: requestedModel } = req.body;
+  const { prompt, aspectRatio = "16:9", quality = "low", model: requestedModel, provider: requestedProvider } = req.body;
   if (!prompt) return res.status(400).json({ error: "Prompt required" });
 
-  const config = getAIClientConfig();
+  const config = getAIClientConfig(requestedModel, requestedProvider);
   const apiKey = config.apiKey;
   const baseURL = config.baseURL;
-  let model = requestedModel || config.model;
+  let model = config.model;
 
   if (baseURL.includes("nvidia.com") && !model.includes("/")) {
     model = `mistralai/${model}`;
@@ -336,6 +366,7 @@ app.post("/api/generate", async (req, res) => {
     const openai = new OpenAI({
       apiKey,
       baseURL,
+      timeout: 35000,
     });
 
     const completion = await openai.chat.completions.create({
@@ -407,13 +438,13 @@ app.post("/api/generate", async (req, res) => {
 
 // 1b) Real-Time Streaming Code Generation Endpoint (Server-Sent Events)
 app.post("/api/generate-stream", async (req, res) => {
-  const { prompt, aspectRatio = "16:9", quality = "low", model: requestedModel } = req.body;
+  const { prompt, aspectRatio = "16:9", quality = "low", model: requestedModel, provider: requestedProvider } = req.body;
   if (!prompt) return res.status(400).json({ error: "Prompt required" });
 
-  const config = getAIClientConfig();
+  const config = getAIClientConfig(requestedModel, requestedProvider);
   const apiKey = config.apiKey;
   const baseURL = config.baseURL;
-  let model = requestedModel || config.model;
+  let model = config.model;
 
   if (baseURL.includes("nvidia.com") && !model.includes("/")) {
     model = `mistralai/${model}`;
@@ -453,6 +484,7 @@ app.post("/api/generate-stream", async (req, res) => {
     const openai = new OpenAI({
       apiKey,
       baseURL,
+      timeout: 35000,
     });
 
     const stream = await openai.chat.completions.create({

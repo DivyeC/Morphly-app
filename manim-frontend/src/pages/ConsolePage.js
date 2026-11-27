@@ -186,8 +186,20 @@ export function ConsolePage() {
   const [stepIndex, setStepIndex] = useState(0);
   const [progress, setProgress] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [agentModel, setAgentModel] = useState("mistral-large-4-1t-a52b");
+  const [agentModel, setAgentModel] = useState("mistralai/mistral-large-4-1t-a52b");
   const [agentProvider, setAgentProvider] = useState("NVIDIA NIM");
+  const [availableModels, setAvailableModels] = useState([
+    { id: "mistralai/mistral-large-4-1t-a52b", label: "Mistral Large 4 (1T Reasoning)", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
+    { id: "nvidia/nemotron-3-ultra-550b-a55b", label: "Nemotron 3 Ultra 550B", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
+    { id: "nvidia/nemotron-3.5-lightning-30b-a3b", label: "Nemotron 3.5 Lightning 30B (Fast)", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
+    { id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", label: "Nemotron 3 Nano 30B Reasoning", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
+    { id: "google/gemma-3-12b-it", label: "Gemma 3 12B Instruct", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
+    { id: "nvidia/nemotron-3-ultra-550b-a55b:free", label: "Nemotron 3 Ultra 550B (:free)", provider: "openrouter", group: "OpenRouter (Free Tier)" },
+    { id: "nvidia/nemotron-3.5-lightning:free", label: "Nemotron 3.5 Lightning (:free)", provider: "openrouter", group: "OpenRouter (Free Tier)" },
+    { id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", label: "Nemotron 3 Nano Reasoning (:free)", provider: "openrouter", group: "OpenRouter (Free Tier)" },
+    { id: "google/gemma-4-31b-it:free", label: "Gemma 4 31B Instruct (:free)", provider: "openrouter", group: "OpenRouter (Free Tier)" },
+    { id: "google/gemma-4-26b-a4b-it:free", label: "Gemma 4 26B Instruct (:free)", provider: "openrouter", group: "OpenRouter (Free Tier)" },
+  ]);
 
   // Fetch AI Agent config from backend
   useEffect(() => {
@@ -196,9 +208,21 @@ export function ConsolePage() {
       .then((data) => {
         if (data.model) setAgentModel(data.model);
         if (data.provider) setAgentProvider(data.provider);
+        if (Array.isArray(data.availableModels) && data.availableModels.length > 0) {
+          setAvailableModels(data.availableModels);
+        }
       })
       .catch(() => {});
   }, []);
+
+  const handleModelChange = (e) => {
+    const nextId = e.target.value;
+    setAgentModel(nextId);
+    const matched = availableModels.find((m) => m.id === nextId);
+    if (matched) {
+      setAgentProvider(matched.provider === "openrouter" ? "OpenRouter" : "NVIDIA NIM");
+    }
+  };
 
   // Update prompt if URL query changes
   useEffect(() => {
@@ -266,13 +290,24 @@ export function ConsolePage() {
   // Polling runner
   const startPolling = (targetJobId, originPrompt, sourceCode) => {
     let attempts = 0;
+    let missingCount = 0;
     const maxAttempts = 60; // 2.5 mins max
     const intervalId = setInterval(async () => {
       attempts++;
       console.log(`[CONSOLE POLL] Job ${targetJobId} attempt ${attempts}...`);
       try {
         const res = await fetch(`${API_BASE_URL}/api/status/${targetJobId}`);
+        if (res.status === 404) {
+          missingCount++;
+          if (missingCount >= 3) {
+            clearInterval(intervalId);
+            setStatus("error");
+            setError("Session job was lost (backend restarted). Please re-run formulation.");
+            return;
+          }
+        }
         if (res.ok) {
+          missingCount = 0;
           const data = await res.json();
           if (data.code) {
             setCurrentCode(data.code);
@@ -334,12 +369,21 @@ export function ConsolePage() {
     setProgress(5);
     setCurrentCode(""); // Reset for real-time live typing
 
+    const selectedMeta = availableModels.find((m) => m.id === agentModel);
+    const selectedProviderKey = selectedMeta ? selectedMeta.provider : undefined;
+
     try {
       // 1. Attempt Server-Sent Events Real-Time Streaming
       const response = await fetch(`${API_BASE_URL}/api/generate-stream`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt, aspectRatio, quality }),
+        body: JSON.stringify({
+          prompt,
+          aspectRatio,
+          quality,
+          model: agentModel,
+          provider: selectedProviderKey,
+        }),
       });
 
       if (!response.ok || !response.body) {
@@ -347,7 +391,13 @@ export function ConsolePage() {
         const fallbackRes = await fetch(`${API_BASE_URL}/api/generate`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ prompt, aspectRatio, quality }),
+          body: JSON.stringify({
+            prompt,
+            aspectRatio,
+            quality,
+            model: agentModel,
+            provider: selectedProviderKey,
+          }),
         });
 
         if (!fallbackRes.ok) {
@@ -552,6 +602,41 @@ export function ConsolePage() {
                   rows={4}
                   required
                 />
+              </div>
+
+              {/* AI Model Selector (NVIDIA NIM & OpenRouter Free Tiers) */}
+              <div className="neu-model-row">
+                <div className="neu-dial-cell">
+                  <label htmlFor="neu-model-select" className="neu-dial-label">
+                    AI MODEL ({agentProvider.toUpperCase()})
+                  </label>
+                  <select
+                    id="neu-model-select"
+                    className="neu-model-select"
+                    value={agentModel}
+                    onChange={handleModelChange}
+                    disabled={status === "running"}
+                  >
+                    <optgroup label="NVIDIA NIM // FREE TIER">
+                      {availableModels
+                        .filter((m) => m.provider === "nvidia")
+                        .map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.label}
+                          </option>
+                        ))}
+                    </optgroup>
+                    <optgroup label="OPENROUTER // FREE TIER">
+                      {availableModels
+                        .filter((m) => m.provider === "openrouter")
+                        .map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.label}
+                          </option>
+                        ))}
+                    </optgroup>
+                  </select>
+                </div>
               </div>
 
               {/* Neumorphic Dual Dials */}
@@ -773,8 +858,20 @@ export function ConsolePage() {
                       className="neu-pill-btn"
                       onClick={handleCopyCode}
                       disabled={!currentCode}
+                      title={copiedCode ? "Copied!" : "Copy to clipboard"}
+                      aria-label="Copy to clipboard"
+                      style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "0.42rem 0.65rem" }}
                     >
-                      {copiedCode ? "✓ COPIED" : "COPY SCRIPT"}
+                      {copiedCode ? (
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                      ) : (
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                        </svg>
+                      )}
                     </button>
                     <button
                       type="button"
