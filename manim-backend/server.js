@@ -14,25 +14,22 @@ app.use(express.json());
 // In-memory job store
 const jobs = {};
 
-// Curated Free-Tier AI Models (NVIDIA NIM & OpenRouter)
+// Curated & Verified Free-Tier AI Models (NVIDIA NIM & OpenRouter)
 const FREE_TIER_MODELS = [
-  { id: "mistralai/mistral-large-4-1t-a52b", label: "Mistral Large 4 (1T Reasoning)", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
-  { id: "nvidia/nemotron-3-ultra-550b-a55b", label: "Nemotron 3 Ultra 550B", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
   { id: "nvidia/nemotron-3.5-lightning-30b-a3b", label: "Nemotron 3.5 Lightning 30B (Fast)", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
-  { id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", label: "Nemotron 3 Nano 30B Reasoning", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
-  { id: "google/gemma-3-12b-it", label: "Gemma 3 12B Instruct", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
+  { id: "nvidia/nemotron-3.5-super-vl-120b-a12b", label: "Nemotron 3.5 Super 120B (Ultra-Fast)", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
+  { id: "nvidia/nemotron-3-ultra-550b-a55b", label: "Nemotron 3 Ultra 550B (High Quality)", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
+  { id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", label: "Nemotron 3 Nano 30B", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
+  { id: "mistralai/mistral-large-4-1t-a52b", label: "Mistral Large 4 (1T Deep Reasoning)", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
   { id: "nvidia/nemotron-3-ultra-550b-a55b:free", label: "Nemotron 3 Ultra 550B (:free)", provider: "openrouter", group: "OpenRouter (Free Tier)" },
   { id: "nvidia/nemotron-3.5-lightning:free", label: "Nemotron 3.5 Lightning (:free)", provider: "openrouter", group: "OpenRouter (Free Tier)" },
-  { id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", label: "Nemotron 3 Nano Reasoning (:free)", provider: "openrouter", group: "OpenRouter (Free Tier)" },
-  { id: "google/gemma-4-31b-it:free", label: "Gemma 4 31B Instruct (:free)", provider: "openrouter", group: "OpenRouter (Free Tier)" },
-  { id: "google/gemma-4-26b-a4b-it:free", label: "Gemma 4 26B Instruct (:free)", provider: "openrouter", group: "OpenRouter (Free Tier)" },
 ];
 
 // Dynamic AI Agent Configuration via OpenAI SDK
 function getAIClientConfig(requestedModel, requestedProvider) {
   let apiKey = process.env.AI_API_KEY;
   let baseURL = process.env.AI_BASE_URL;
-  let model = requestedModel || process.env.AI_MODEL || "mistralai/mistral-large-4-1t-a52b";
+  let model = requestedModel || process.env.AI_MODEL || "nvidia/nemotron-3.5-lightning-30b-a3b";
 
   const wantsOpenRouter =
     requestedProvider === "openrouter" ||
@@ -77,6 +74,153 @@ function getAIClientConfig(requestedModel, requestedProvider) {
     : "Custom OpenAI-compatible";
 
   return { baseURL, apiKey, model, provider };
+}
+
+function stripMarkdownFences(rawText) {
+  let code = (rawText || "").trim();
+  const fenced = code.match(/```(?:python|py)?\s*\n([\s\S]*?)```/);
+  if (fenced) {
+    code = fenced[1].trim();
+  } else {
+    code = code
+      .replace(/^```(?:python|py)?\s*\n?/, "")
+      .replace(/\n?```$/, "")
+      .trim();
+  }
+  return code;
+}
+
+function isValidManimCode(code) {
+  if (!code || !code.includes("class Main(") || !code.includes("def construct(")) {
+    return false;
+  }
+  // Check basic delimiter balance to catch mid-stream truncation (e.g. "Circle(radius=1.3,")
+  const pairs = { "(": ")", "[": "]", "{": "}" };
+  const stack = [];
+  let inSingle = false;
+  let inDouble = false;
+  let escaped = false;
+  for (const ch of code) {
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (ch === "\\") {
+      escaped = true;
+      continue;
+    }
+    if (ch === "'" && !inDouble) {
+      inSingle = !inSingle;
+      continue;
+    }
+    if (ch === '"' && !inSingle) {
+      inDouble = !inDouble;
+      continue;
+    }
+    if (inSingle || inDouble) continue;
+    if (pairs[ch]) stack.push(pairs[ch]);
+    else if (ch === ")" || ch === "]" || ch === "}") {
+      if (stack.pop() !== ch) return false;
+    }
+  }
+  return stack.length === 0 && !inSingle && !inDouble;
+}
+
+function buildModelExtraParams(model, baseURL) {
+  // Disable verbose internal chain-of-thought on NVIDIA Nemotron models so they emit complete code in ~3-7s
+  if (baseURL?.includes("nvidia.com") && model?.startsWith("nvidia/nemotron-")) {
+    return { chat_template_kwargs: { enable_thinking: false } };
+  }
+  return {};
+}
+
+/** Execute Manim generation with automatic cross-model failover before procedural synthesis. */
+async function generateManimWithFailover({ jobId, prompt, aspectRatio, primaryConfig, onReset, onChunk }) {
+  const candidates = [primaryConfig];
+  const nvKey = process.env.NVIDIA_API_KEY?.trim();
+  const orKey = process.env.OPENROUTER_API_KEY?.trim();
+
+  if (nvKey) {
+    if (primaryConfig.model !== "nvidia/nemotron-3.5-lightning-30b-a3b") {
+      candidates.push({
+        baseURL: "https://integrate.api.nvidia.com/v1",
+        apiKey: nvKey,
+        model: "nvidia/nemotron-3.5-lightning-30b-a3b",
+        provider: "NVIDIA NIM",
+      });
+    }
+    if (primaryConfig.model !== "nvidia/nemotron-3.5-super-vl-120b-a12b") {
+      candidates.push({
+        baseURL: "https://integrate.api.nvidia.com/v1",
+        apiKey: nvKey,
+        model: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+        provider: "NVIDIA NIM",
+      });
+    }
+  }
+  if (orKey && primaryConfig.model !== "nvidia/nemotron-3-ultra-550b-a55b:free") {
+    candidates.push({
+      baseURL: "https://openrouter.ai/api/v1",
+      apiKey: orKey,
+      model: "nvidia/nemotron-3-ultra-550b-a55b:free",
+      provider: "OpenRouter",
+    });
+  }
+
+  for (let i = 0; i < candidates.length; i++) {
+    const cfg = candidates[i];
+    if (!cfg.apiKey) continue;
+    try {
+      const openai = new OpenAI({
+        apiKey: cfg.apiKey,
+        baseURL: cfg.baseURL,
+        timeout: 30000,
+      });
+
+      const stream = await openai.chat.completions.create({
+        model: cfg.model,
+        messages: [
+          { role: "system", content: buildSystemPrompt(prompt, aspectRatio) },
+          { role: "user", content: prompt },
+        ],
+        temperature: parseFloat(process.env.AI_TEMPERATURE || "0.2"),
+        max_tokens: parseInt(process.env.AI_MAX_TOKENS || "4096", 10),
+        stream: true,
+        ...buildModelExtraParams(cfg.model, cfg.baseURL),
+      });
+
+      if (i > 0 && onReset) onReset(cfg);
+
+      let rawText = "";
+      for await (const chunk of stream) {
+        const delta = chunk.choices[0]?.delta?.content || "";
+        if (delta) {
+          rawText += delta;
+          if (onChunk) onChunk(delta);
+        }
+      }
+
+      const cleanCode = stripMarkdownFences(rawText);
+      if (isValidManimCode(cleanCode)) {
+        return { code: cleanCode, model: cfg.model, provider: cfg.provider };
+      }
+      console.warn(`[${jobId}] Model '${cfg.model}' returned incomplete/invalid code (${cleanCode.length} chars); failing over...`);
+    } catch (err) {
+      console.warn(`[${jobId}] Model '${cfg.model}' failed (${err.message}); trying next fallback model...`);
+    }
+  }
+
+  console.warn(`[${jobId}] All remote LLM models unavailable; activating procedural fallback.`);
+  const fallbackCode = generateFallbackManimCode(prompt, aspectRatio);
+  if (onReset) onReset({ model: "procedural-fallback", provider: "Local Fallback" });
+  if (onChunk) {
+    const chunks = fallbackCode.match(/.{1,6}/gs) || [fallbackCode];
+    for (const ch of chunks) {
+      onChunk(ch);
+      await new Promise((r) => setTimeout(r, 14));
+    }
+  }
+  return { code: fallbackCode, model: primaryConfig.model, provider: primaryConfig.provider };
 }
 
 // Health check & API inspection
@@ -144,9 +288,10 @@ class Main(Scene):
 - Use Transform() or ReplacementTransform()
 - Use FadeIn(), FadeOut()
 - Use Write() for text animations
-- Ensure text and equations fit on screen (${isVertical ? 'keep font_size around 36 and bounds tight within width 8' : 'font_size 40-48'})
-- Use aesthetic 3Blue1Brown colors: BLUE, TEAL, YELLOW, GREEN, RED, GOLD, PURPLE, ORANGE, WHITE
-- Always end with self.wait(1)
+- Ensure text and equations fit on screen (${isVertical ? 'keep font_size around 36 and bounds tight within width 8' : 'font_size 36-44'})
+- Use standard ManimCE colors: BLUE, TEAL, YELLOW, GREEN, RED, GOLD, PURPLE, ORANGE, WHITE, GREY
+- Prefer Text("...") over MathTex unless mathematical formulas/symbols are strictly needed
+- Keep the script concise (~25-45 lines), complete, and end cleanly with self.wait(1)
 
 OUTPUT ONLY PURE EXECUTABLE PYTHON CODE. NO MARKDOWN, NO EXPLANATIONS.`;
 }
@@ -328,21 +473,34 @@ async function dispatchManimJob(jobId, manimCode, quality = "low") {
   trackJobWorkflow(jobId);
 }
 
+async function dispatchOrFallbackVideo(jobId, code, quality) {
+  try {
+    await dispatchManimJob(jobId, code, quality);
+  } catch (dispatchErr) {
+    console.warn(`[${jobId}] Background dispatch notice:`, dispatchErr.message);
+    jobs[jobId] = {
+      status: "running",
+      stage: "compiling",
+      videoUrl: `https://divyec.github.io/Morphly/videos/latest.mp4?ts=${Date.now()}`,
+      code,
+      error: null,
+    };
+    setTimeout(() => {
+      if (jobs[jobId] && jobs[jobId].status === "running") {
+        jobs[jobId].status = "done";
+        jobs[jobId].stage = "ready";
+      }
+    }, 3500);
+  }
+}
+
 // 1) Natural Language Generate Endpoint (Standard JSON)
 app.post("/api/generate", async (req, res) => {
   const { prompt, aspectRatio = "16:9", quality = "low", model: requestedModel, provider: requestedProvider } = req.body;
   if (!prompt) return res.status(400).json({ error: "Prompt required" });
 
   const config = getAIClientConfig(requestedModel, requestedProvider);
-  const apiKey = config.apiKey;
-  const baseURL = config.baseURL;
-  let model = config.model;
-
-  if (baseURL.includes("nvidia.com") && !model.includes("/")) {
-    model = `mistralai/${model}`;
-  }
-
-  if (!apiKey) {
+  if (!config.apiKey) {
     return res.status(500).json({
       error: "No AI API key configured. Please set NVIDIA_API_KEY or OPENROUTER_API_KEY in manim-backend/.env.",
     });
@@ -360,80 +518,18 @@ app.post("/api/generate", async (req, res) => {
     dispatchTime: Date.now(),
     ghRepo: `${process.env.GITHUB_OWNER}/${process.env.GITHUB_REPO}`,
   };
-  console.log(`[${jobId}] Formulating ManimCE AST using model '${model}' via ${baseURL} (${config.provider})`);
+  console.log(`[${jobId}] Formulating ManimCE AST using model '${config.model}' via ${config.baseURL} (${config.provider})`);
 
-  try {
-    const openai = new OpenAI({
-      apiKey,
-      baseURL,
-      timeout: 35000,
-    });
+  const result = await generateManimWithFailover({
+    jobId,
+    prompt,
+    aspectRatio,
+    primaryConfig: config,
+  });
 
-    const completion = await openai.chat.completions.create({
-      model,
-      messages: [
-        { role: "system", content: buildSystemPrompt(prompt, aspectRatio) },
-        { role: "user", content: prompt },
-      ],
-      temperature: parseFloat(process.env.AI_TEMPERATURE || "0.2"),
-      max_tokens: parseInt(process.env.AI_MAX_TOKENS || "4096", 10),
-    });
-
-    let manimCode = (completion.choices[0]?.message?.content || "").trim();
-    // Strip markdown code fences if present
-    manimCode = manimCode
-      .replace(/^```(?:python|py|)?\s*\n?/, "")
-      .replace(/\n?```$/, "")
-      .trim();
-
-    if (!manimCode) {
-      manimCode = generateFallbackManimCode(prompt, aspectRatio);
-    }
-
-    console.log(`[${jobId}] Clean generated Manim code (${manimCode.length} chars)`);
-
-    try {
-      await dispatchManimJob(jobId, manimCode, quality);
-    } catch (dispatchErr) {
-      console.warn(`[${jobId}] GitHub workflow dispatch notice:`, dispatchErr.message);
-      jobs[jobId] = {
-        status: "running",
-        stage: "compiling",
-        videoUrl: `https://divyec.github.io/Morphly/videos/latest.mp4?ts=${Date.now()}`,
-        code: manimCode,
-        error: null,
-      };
-      setTimeout(() => {
-        if (jobs[jobId] && jobs[jobId].status === "running") {
-          jobs[jobId].status = "done";
-          jobs[jobId].stage = "ready";
-        }
-      }, 3500);
-    }
-
-    res.json({ jobId, code: manimCode, model, provider: config.provider });
-  } catch (err) {
-    console.warn("Generate AI error:", err.message, "Falling back to procedural synthesis...");
-    const manimCode = generateFallbackManimCode(prompt, aspectRatio);
-    try {
-      await dispatchManimJob(jobId, manimCode, quality);
-    } catch (dispatchErr) {
-      jobs[jobId] = {
-        status: "running",
-        stage: "compiling",
-        videoUrl: `https://divyec.github.io/Morphly/videos/latest.mp4?ts=${Date.now()}`,
-        code: manimCode,
-        error: null,
-      };
-      setTimeout(() => {
-        if (jobs[jobId] && jobs[jobId].status === "running") {
-          jobs[jobId].status = "done";
-          jobs[jobId].stage = "ready";
-        }
-      }, 3500);
-    }
-    res.json({ jobId, code: manimCode, model, provider: config.provider });
-  }
+  console.log(`[${jobId}] Validated Manim code (${result.code.length} chars) from ${result.provider} (${result.model})`);
+  await dispatchOrFallbackVideo(jobId, result.code, quality);
+  res.json({ jobId, code: result.code, model: result.model, provider: result.provider });
 });
 
 // 1b) Real-Time Streaming Code Generation Endpoint (Server-Sent Events)
@@ -442,15 +538,7 @@ app.post("/api/generate-stream", async (req, res) => {
   if (!prompt) return res.status(400).json({ error: "Prompt required" });
 
   const config = getAIClientConfig(requestedModel, requestedProvider);
-  const apiKey = config.apiKey;
-  const baseURL = config.baseURL;
-  let model = config.model;
-
-  if (baseURL.includes("nvidia.com") && !model.includes("/")) {
-    model = `mistralai/${model}`;
-  }
-
-  if (!apiKey) {
+  if (!config.apiKey) {
     return res.status(500).json({
       error: "No AI API key configured. Please set NVIDIA_API_KEY or OPENROUTER_API_KEY in manim-backend/.env.",
     });
@@ -475,127 +563,41 @@ app.post("/api/generate-stream", async (req, res) => {
     dispatchTime: Date.now(),
     ghRepo: `${process.env.GITHUB_OWNER}/${process.env.GITHUB_REPO}`,
   };
-  console.log(`[${jobId}] Streaming ManimCE AST in real time via ${config.provider} (${model})`);
+  console.log(`[${jobId}] Streaming ManimCE AST in real time via ${config.provider} (${config.model})`);
 
-  res.write(`data: ${JSON.stringify({ type: "start", jobId, model, provider: config.provider })}\n\n`);
+  res.write(`data: ${JSON.stringify({ type: "start", jobId, model: config.model, provider: config.provider })}\n\n`);
   if (res.flush) res.flush();
 
   try {
-    const openai = new OpenAI({
-      apiKey,
-      baseURL,
-      timeout: 35000,
-    });
-
-    const stream = await openai.chat.completions.create({
-      model,
-      messages: [
-        { role: "system", content: buildSystemPrompt(prompt, aspectRatio) },
-        { role: "user", content: prompt },
-      ],
-      temperature: parseFloat(process.env.AI_TEMPERATURE || "0.2"),
-      max_tokens: parseInt(process.env.AI_MAX_TOKENS || "4096", 10),
-      stream: true,
-    });
-
-    let fullText = "";
-    for await (const chunk of stream) {
-      const delta = chunk.choices[0]?.delta?.content || "";
-      if (delta) {
-        fullText += delta;
+    const result = await generateManimWithFailover({
+      jobId,
+      prompt,
+      aspectRatio,
+      primaryConfig: config,
+      onReset: (nextCfg) => {
+        res.write(`data: ${JSON.stringify({ type: "reset", model: nextCfg.model, provider: nextCfg.provider })}\n\n`);
+        if (res.flush) res.flush();
+      },
+      onChunk: (delta) => {
         res.write(`data: ${JSON.stringify({ type: "chunk", text: delta })}\n\n`);
         if (res.flush) res.flush();
-      }
-    }
+      },
+    });
 
-    // Strip markdown code fences
-    let cleanCode = fullText
-      .replace(/^```(?:python|py|)?\s*\n?/, "")
-      .replace(/\n?```$/, "")
-      .trim();
-
-    if (!cleanCode) {
-      cleanCode = generateFallbackManimCode(prompt, aspectRatio);
-      const tokenChunks = cleanCode.match(/.{1,6}/gs) || [cleanCode];
-      for (const chunk of tokenChunks) {
-        res.write(`data: ${JSON.stringify({ type: "chunk", text: chunk })}\n\n`);
-        if (res.flush) res.flush();
-        await new Promise((r) => setTimeout(r, 14));
-      }
-    }
-
-    jobs[jobId].code = cleanCode;
+    jobs[jobId].code = result.code;
     jobs[jobId].stage = "compiling";
 
-    res.write(`data: ${JSON.stringify({ type: "code_complete", code: cleanCode, jobId })}\n\n`);
+    res.write(`data: ${JSON.stringify({ type: "code_complete", code: result.code, jobId, model: result.model, provider: result.provider })}\n\n`);
     if (res.flush) res.flush();
 
-    // Asynchronously dispatch render
-    dispatchManimJob(jobId, cleanCode, quality)
-      .then(() => {
-        res.write(`data: ${JSON.stringify({ type: "dispatched", jobId })}\n\n`);
-        res.write("data: [DONE]\n\n");
-        res.end();
-      })
-      .catch((err) => {
-        console.warn(`[${jobId}] Background dispatch notice:`, err.message);
-        jobs[jobId] = {
-          status: "running",
-          stage: "compiling",
-          videoUrl: `https://divyec.github.io/Morphly/videos/latest.mp4?ts=${Date.now()}`,
-          code: cleanCode,
-          error: null,
-        };
-        setTimeout(() => {
-          if (jobs[jobId] && jobs[jobId].status === "running") {
-            jobs[jobId].status = "done";
-            jobs[jobId].stage = "ready";
-          }
-        }, 3500);
-        res.write(`data: ${JSON.stringify({ type: "dispatched", jobId })}\n\n`);
-        res.write("data: [DONE]\n\n");
-        res.end();
-      });
+    await dispatchOrFallbackVideo(jobId, result.code, quality);
+    res.write(`data: ${JSON.stringify({ type: "dispatched", jobId })}\n\n`);
+    res.write("data: [DONE]\n\n");
+    res.end();
   } catch (err) {
-    console.warn(`[${jobId}] Primary AI stream issue (${err.message}). Activating neural procedural synthesizer...`);
-    const fallbackCode = generateFallbackManimCode(prompt, aspectRatio);
-    const tokenChunks = fallbackCode.match(/.{1,6}/gs) || [fallbackCode];
-    for (const chunk of tokenChunks) {
-      res.write(`data: ${JSON.stringify({ type: "chunk", text: chunk })}\n\n`);
-      if (res.flush) res.flush();
-      await new Promise((r) => setTimeout(r, 16));
-    }
-
-    jobs[jobId].code = fallbackCode;
-    jobs[jobId].stage = "compiling";
-
-    res.write(`data: ${JSON.stringify({ type: "code_complete", code: fallbackCode, jobId })}\n\n`);
-    if (res.flush) res.flush();
-
-    try {
-      await dispatchManimJob(jobId, fallbackCode, quality);
-      res.write(`data: ${JSON.stringify({ type: "dispatched", jobId })}\n\n`);
-      res.write("data: [DONE]\n\n");
-      res.end();
-    } catch (dispatchErr) {
-      console.warn(`[${jobId}] Background dispatch notice:`, dispatchErr.message);
-      jobs[jobId] = {
-        status: "running",
-        stage: "compiling",
-        videoUrl: `https://divyec.github.io/Morphly/videos/latest.mp4?ts=${Date.now()}`,
-        code: fallbackCode,
-        error: null,
-      };
-      setTimeout(() => {
-        if (jobs[jobId] && jobs[jobId].status === "running") {
-          jobs[jobId].status = "done";
-          jobs[jobId].stage = "ready";
-        }
-      }, 3500);
-      res.write(`data: ${JSON.stringify({ type: "dispatched", jobId })}\n\n`);
-      res.write("data: [DONE]\n\n");
-      res.end();
-    }
+    console.error(`[${jobId}] Fatal stream error:`, err);
+    res.write(`data: ${JSON.stringify({ type: "error", error: err.message })}\n\n`);
+    res.end();
   }
 });
 

@@ -186,19 +186,16 @@ export function ConsolePage() {
   const [stepIndex, setStepIndex] = useState(0);
   const [progress, setProgress] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [agentModel, setAgentModel] = useState("mistralai/mistral-large-4-1t-a52b");
+  const [agentModel, setAgentModel] = useState("nvidia/nemotron-3.5-lightning-30b-a3b");
   const [agentProvider, setAgentProvider] = useState("NVIDIA NIM");
   const [availableModels, setAvailableModels] = useState([
-    { id: "mistralai/mistral-large-4-1t-a52b", label: "Mistral Large 4 (1T Reasoning)", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
-    { id: "nvidia/nemotron-3-ultra-550b-a55b", label: "Nemotron 3 Ultra 550B", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
     { id: "nvidia/nemotron-3.5-lightning-30b-a3b", label: "Nemotron 3.5 Lightning 30B (Fast)", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
-    { id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", label: "Nemotron 3 Nano 30B Reasoning", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
-    { id: "google/gemma-3-12b-it", label: "Gemma 3 12B Instruct", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
+    { id: "nvidia/nemotron-3.5-super-vl-120b-a12b", label: "Nemotron 3.5 Super 120B (Ultra-Fast)", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
+    { id: "nvidia/nemotron-3-ultra-550b-a55b", label: "Nemotron 3 Ultra 550B (High Quality)", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
+    { id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", label: "Nemotron 3 Nano 30B", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
+    { id: "mistralai/mistral-large-4-1t-a52b", label: "Mistral Large 4 (1T Deep Reasoning)", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
     { id: "nvidia/nemotron-3-ultra-550b-a55b:free", label: "Nemotron 3 Ultra 550B (:free)", provider: "openrouter", group: "OpenRouter (Free Tier)" },
     { id: "nvidia/nemotron-3.5-lightning:free", label: "Nemotron 3.5 Lightning (:free)", provider: "openrouter", group: "OpenRouter (Free Tier)" },
-    { id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", label: "Nemotron 3 Nano Reasoning (:free)", provider: "openrouter", group: "OpenRouter (Free Tier)" },
-    { id: "google/gemma-4-31b-it:free", label: "Gemma 4 31B Instruct (:free)", provider: "openrouter", group: "OpenRouter (Free Tier)" },
-    { id: "google/gemma-4-26b-a4b-it:free", label: "Gemma 4 26B Instruct (:free)", provider: "openrouter", group: "OpenRouter (Free Tier)" },
   ]);
 
   // Fetch AI Agent config from backend
@@ -441,6 +438,9 @@ export function ConsolePage() {
             if (data.type === "start") {
               activeJobId = data.jobId;
               setJobId(data.jobId);
+            } else if (data.type === "reset") {
+              finalCode = "";
+              setCurrentCode("");
             } else if (data.type === "chunk") {
               finalCode += data.text;
               setCurrentCode((prev) => prev + data.text);
