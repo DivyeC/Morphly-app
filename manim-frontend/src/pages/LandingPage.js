@@ -117,16 +117,6 @@ export function LandingPage() {
           </div>
 
           <div className="footer-links-column">
-            <span className="footer-heading">NAVIGATION</span>
-            <ul className="footer-list">
-              <li><Link to="/console">Interactive Console</Link></li>
-              <li><a href="#hero">Manifesto &amp; Spatial Core</a></li>
-              <li><a href="#bento">Bento Architecture</a></li>
-              <li><a href="#taxonomy">Mathematical Taxonomy</a></li>
-            </ul>
-          </div>
-
-          <div className="footer-links-column">
             <span className="footer-heading">TECHNOLOGIES</span>
             <ul className="footer-list">
               <li>Three.js &amp; WebGL Core</li>

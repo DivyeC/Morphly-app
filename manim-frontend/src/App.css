@@ -249,7 +249,7 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 4.5rem 2.5rem 5rem;
+  padding: 2.5rem 3rem 3rem;
   max-width: 1400px;
   margin: 0 auto;
   width: 100%;
@@ -264,7 +264,7 @@ body {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   color: var(--ink-ash);
-  margin-bottom: 2.5rem;
+  margin-bottom: 1.5rem;
   letter-spacing: 0.06em;
 }
 
@@ -280,12 +280,12 @@ body {
 }
 
 .hero-masked-wrapper {
-  margin-bottom: 2.25rem;
+  margin-bottom: 1.5rem;
 }
 
 .hero-manifesto-title {
   font-family: var(--font-serif);
-  font-size: clamp(2.8rem, 6.5vw, 5.8rem);
+  font-size: clamp(2.6rem, 5.2vw, 4.9rem);
   font-weight: 400;
   line-height: 1.05;
   color: var(--ink-bone);
@@ -1517,7 +1517,7 @@ body {
   max-width: 1400px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-columns: 2fr 1fr;
   gap: 3rem;
   padding-bottom: 3rem;
   border-bottom: 1px solid var(--border-hairline);
@@ -1748,8 +1748,8 @@ body {
 /* Hero Spatial 3D Grid */
 .hero-spatial-grid {
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  gap: 4.5rem;
+  grid-template-columns: 1.15fr 0.95fr;
+  gap: 3.5rem;
   align-items: center;
 }
 
@@ -1762,10 +1762,11 @@ body {
 .hero-3d-column {
   position: relative;
   width: 100%;
-  height: 480px;
+  height: 460px;
   display: flex;
   align-items: center;
   justify-content: center;
+  align-self: center;
 }
 
 .math-3d-container {

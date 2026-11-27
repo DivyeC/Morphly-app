@@ -751,9 +751,14 @@ async function trackJobWorkflow(jobId) {
             }
 
             if (fetched) {
+              const publicBase = (
+                process.env.PUBLIC_BACKEND_URL ||
+                process.env.RENDER_EXTERNAL_URL ||
+                `http://localhost:${PORT}`
+              ).replace(/\/$/, "");
               job.status = "done";
               job.stage = "complete";
-              job.videoUrl = `http://localhost:${PORT}/api/video/${jobId}`;
+              job.videoUrl = `${publicBase}/api/video/${jobId}`;
               return;
             }
 
