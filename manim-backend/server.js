@@ -345,15 +345,19 @@ app.post("/api/generate", async (req, res) => {
         { role: "user", content: prompt },
       ],
       temperature: parseFloat(process.env.AI_TEMPERATURE || "0.2"),
-      max_tokens: parseInt(process.env.AI_MAX_TOKENS || "2048", 10),
+      max_tokens: parseInt(process.env.AI_MAX_TOKENS || "4096", 10),
     });
 
-    let manimCode = completion.choices[0].message.content.trim();
+    let manimCode = (completion.choices[0]?.message?.content || "").trim();
     // Strip markdown code fences if present
     manimCode = manimCode
       .replace(/^```(?:python|py|)?\s*\n?/, "")
       .replace(/\n?```$/, "")
       .trim();
+
+    if (!manimCode) {
+      manimCode = generateFallbackManimCode(prompt, aspectRatio);
+    }
 
     console.log(`[${jobId}] Clean generated Manim code (${manimCode.length} chars)`);
 
@@ -458,7 +462,7 @@ app.post("/api/generate-stream", async (req, res) => {
         { role: "user", content: prompt },
       ],
       temperature: parseFloat(process.env.AI_TEMPERATURE || "0.2"),
-      max_tokens: parseInt(process.env.AI_MAX_TOKENS || "2048", 10),
+      max_tokens: parseInt(process.env.AI_MAX_TOKENS || "4096", 10),
       stream: true,
     });
 
@@ -477,6 +481,16 @@ app.post("/api/generate-stream", async (req, res) => {
       .replace(/^```(?:python|py|)?\s*\n?/, "")
       .replace(/\n?```$/, "")
       .trim();
+
+    if (!cleanCode) {
+      cleanCode = generateFallbackManimCode(prompt, aspectRatio);
+      const tokenChunks = cleanCode.match(/.{1,6}/gs) || [cleanCode];
+      for (const chunk of tokenChunks) {
+        res.write(`data: ${JSON.stringify({ type: "chunk", text: chunk })}\n\n`);
+        if (res.flush) res.flush();
+        await new Promise((r) => setTimeout(r, 14));
+      }
+    }
 
     jobs[jobId].code = cleanCode;
     jobs[jobId].stage = "compiling";
