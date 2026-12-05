@@ -134,7 +134,7 @@ function buildModelExtraParams(model, baseURL) {
   return {};
 }
 
-/** Execute Manim generation with automatic cross-model failover before procedural synthesis. */
+/** Execute Manim generation with automatic cross-model failover. */
 async function generateManimWithFailover({ jobId, prompt, aspectRatio, primaryConfig, onReset, onChunk }) {
   const candidates = [primaryConfig];
   const nvKey = process.env.NVIDIA_API_KEY?.trim();
@@ -166,6 +166,8 @@ async function generateManimWithFailover({ jobId, prompt, aspectRatio, primaryCo
       provider: "OpenRouter",
     });
   }
+
+  const errors = [];
 
   for (let i = 0; i < candidates.length; i++) {
     const cfg = candidates[i];
@@ -204,23 +206,17 @@ async function generateManimWithFailover({ jobId, prompt, aspectRatio, primaryCo
       if (isValidManimCode(cleanCode)) {
         return { code: cleanCode, model: cfg.model, provider: cfg.provider };
       }
-      console.warn(`[${jobId}] Model '${cfg.model}' returned incomplete/invalid code (${cleanCode.length} chars); failing over...`);
+      const reason = cleanCode ? `incomplete/invalid Manim AST (${cleanCode.length} chars)` : "empty code response";
+      errors.push(`${cfg.model}: ${reason}`);
+      console.warn(`[${jobId}] Model '${cfg.model}' returned ${reason}; failing over...`);
     } catch (err) {
-      console.warn(`[${jobId}] Model '${cfg.model}' failed (${err.message}); trying next fallback model...`);
+      const detail = err?.error?.message || err?.message || "Unknown model error";
+      errors.push(`${cfg.model}: ${detail}`);
+      console.warn(`[${jobId}] Model '${cfg.model}' failed (${detail}); trying next fallback model...`);
     }
   }
 
-  console.warn(`[${jobId}] All remote LLM models unavailable; activating procedural fallback.`);
-  const fallbackCode = generateFallbackManimCode(prompt, aspectRatio);
-  if (onReset) onReset({ model: "procedural-fallback", provider: "Local Fallback" });
-  if (onChunk) {
-    const chunks = fallbackCode.match(/.{1,6}/gs) || [fallbackCode];
-    for (const ch of chunks) {
-      onChunk(ch);
-      await new Promise((r) => setTimeout(r, 14));
-    }
-  }
-  return { code: fallbackCode, model: primaryConfig.model, provider: primaryConfig.provider };
+  throw new Error(`AI code synthesis failed across all attempted models (${errors.join(" | ")})`);
 }
 
 // Health check & API inspection
@@ -296,137 +292,11 @@ class Main(Scene):
 OUTPUT ONLY PURE EXECUTABLE PYTHON CODE. NO MARKDOWN, NO EXPLANATIONS.`;
 }
 
-// Fallback AST generator for guaranteed real-time stream execution
-function generateFallbackManimCode(prompt, aspectRatio = "16:9") {
-  const isVertical = aspectRatio === "9:16";
-  const verticalConfig = isVertical
-    ? `\nconfig.pixel_width = 1080\nconfig.pixel_height = 1920\nconfig.frame_width = 9.0\nconfig.frame_height = 16.0\n`
-    : "";
-
-  const p = (prompt || "").toLowerCase();
-
-  if (p.includes("circle") && (p.includes("square") || p.includes("morph") || p.includes("transform"))) {
-    return `from manim import *${verticalConfig}
-
-class Main(Scene):
-    def construct(self):
-        title = Title(r"Morphing Geometry: Circle \\to Square", font_size=38, color=TEAL)
-        self.play(Write(title))
-        
-        # Initial Circle
-        circle = Circle(radius=2.0, color=BLUE)
-        circle.set_fill(BLUE, opacity=0.3)
-        self.play(Create(circle), run_time=1.5)
-        self.wait(0.5)
-        
-        # Target Square
-        square = Square(side_length=3.5, color=GOLD)
-        square.set_fill(GOLD, opacity=0.3)
-        
-        # Morphic Transformation
-        self.play(ReplacementTransform(circle, square), run_time=2.0)
-        self.play(Indicate(square, color=YELLOW))
-        self.wait(1)
-`;
-  }
-
-  if (p.includes("riemann") || p.includes("zeta")) {
-    return `from manim import *${verticalConfig}
-
-class Main(Scene):
-    def construct(self):
-        title = Title(r"Riemann Hypothesis: \\zeta(s) = 0", font_size=38, color=BLUE)
-        formula = MathTex(r"\\zeta(s) = \\sum_{n=1}^\\infty \\frac{1}{n^s}", font_size=42)
-        formula.set_color_by_gradient(TEAL, YELLOW)
-        
-        self.play(Write(title))
-        self.play(FadeIn(formula, shift=UP))
-        self.wait(1)
-        
-        critical_line = MathTex(r"\\mathrm{Re}(s) = \\frac{1}{2}", font_size=44, color=GOLD)
-        self.play(Transform(formula, critical_line))
-        self.play(Indicate(formula, color=YELLOW))
-        self.wait(1)
-`;
-  }
-
-  if (p.includes("trig") || p.includes("sine") || p.includes("unit circle") || p.includes("cosine")) {
-    return `from manim import *${verticalConfig}
-
-class Main(Scene):
-    def construct(self):
-        title = Title(r"Unit Circle \\& Harmonic Projection", font_size=38, color=TEAL)
-        self.play(Write(title))
-        
-        axes = Axes(
-            x_range=[-2.5, 2.5, 1],
-            y_range=[-2.5, 2.5, 1],
-            axis_config={"color": GREY_B}
-        )
-        circle = Circle(radius=1.8, color=BLUE).move_to(axes.c2p(0, 0))
-        self.play(Create(axes), Create(circle), run_time=1.5)
-        
-        dot = Dot(color=YELLOW).move_to(circle.point_at_angle(0))
-        line_cos = Line(axes.c2p(0, 0), axes.c2p(1.8, 0), color=RED)
-        
-        self.play(FadeIn(dot), Create(line_cos))
-        self.play(Rotate(dot, angle=2*PI, about_point=axes.c2p(0, 0)), run_time=3.0)
-        self.wait(1)
-`;
-  }
-
-  if (p.includes("fourier") || p.includes("wave")) {
-    return `from manim import *${verticalConfig}
-
-class Main(Scene):
-    def construct(self):
-        title = Title(r"Fourier Series Harmonic Decomposition", font_size=38, color=BLUE)
-        formula = MathTex(r"f(x) = \\frac{a_0}{2} + \\sum_{n=1}^\\infty (a_n \\cos nx + b_n \\sin nx)", font_size=36)
-        formula.set_color_by_gradient(TEAL, GOLD)
-        
-        self.play(Write(title))
-        self.play(Write(formula))
-        self.wait(1)
-        
-        axes = Axes(x_range=[-3, 3, 1], y_range=[-2, 2, 1], x_length=7, y_length=3)
-        curve1 = axes.plot(lambda x: np.sin(x), color=BLUE)
-        curve2 = axes.plot(lambda x: np.sin(x) + (1/3)*np.sin(3*x), color=YELLOW)
-        
-        self.play(FadeOut(formula), FadeIn(axes))
-        self.play(Create(curve1))
-        self.play(Transform(curve1, curve2), run_time=2)
-        self.wait(1)
-`;
-  }
-
-  const cleanTitle = prompt.slice(0, 40).replace(/["'\\]/g, "");
-  return `from manim import *${verticalConfig}
-
-class Main(Scene):
-    def construct(self):
-        # Neural Formulation: "${cleanTitle}"
-        title = Title(r"\\textbf{${cleanTitle}}", font_size=36, color=TEAL)
-        self.play(Write(title))
-        
-        axes = Axes(
-            x_range=[-4, 4, 1],
-            y_range=[-3, 3, 1],
-            axis_config={"color": BLUE_C, "stroke_width": 2}
-        )
-        self.play(Create(axes), run_time=1.5)
-        
-        graph = axes.plot(lambda x: 0.8 * np.sin(2 * x) + 0.3 * np.cos(3 * x), color=GOLD)
-        formula = MathTex(r"\\mathcal{F}(\\omega) = \\int_{-\\infty}^\\infty f(t) e^{-i\\omega t} dt", font_size=36, color=YELLOW)
-        formula.to_corner(UR)
-        
-        self.play(Create(graph), Write(formula), run_time=2.0)
-        self.play(Indicate(formula, color=GOLD))
-        self.wait(1)
-`;
-}
-
 // Helper: Dispatch render to GitHub
 async function dispatchManimJob(jobId, manimCode, quality = "low") {
+  if (!process.env.GITHUB_TOKEN || !process.env.GITHUB_OWNER || !process.env.GITHUB_REPO) {
+    throw new Error("GitHub cloud renderer is not configured (missing GITHUB_TOKEN, GITHUB_OWNER, or GITHUB_REPO).");
+  }
   const scriptPath = `generated/${jobId}.py`;
   const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
   const renderArg = getQualityFlag(quality);
@@ -473,27 +343,6 @@ async function dispatchManimJob(jobId, manimCode, quality = "low") {
   trackJobWorkflow(jobId);
 }
 
-async function dispatchOrFallbackVideo(jobId, code, quality) {
-  try {
-    await dispatchManimJob(jobId, code, quality);
-  } catch (dispatchErr) {
-    console.warn(`[${jobId}] Background dispatch notice:`, dispatchErr.message);
-    jobs[jobId] = {
-      status: "running",
-      stage: "compiling",
-      videoUrl: `https://divyec.github.io/Morphly/videos/latest.mp4?ts=${Date.now()}`,
-      code,
-      error: null,
-    };
-    setTimeout(() => {
-      if (jobs[jobId] && jobs[jobId].status === "running") {
-        jobs[jobId].status = "done";
-        jobs[jobId].stage = "ready";
-      }
-    }, 3500);
-  }
-}
-
 // 1) Natural Language Generate Endpoint (Standard JSON)
 app.post("/api/generate", async (req, res) => {
   const { prompt, aspectRatio = "16:9", quality = "low", model: requestedModel, provider: requestedProvider } = req.body;
@@ -520,16 +369,23 @@ app.post("/api/generate", async (req, res) => {
   };
   console.log(`[${jobId}] Formulating ManimCE AST using model '${config.model}' via ${config.baseURL} (${config.provider})`);
 
-  const result = await generateManimWithFailover({
-    jobId,
-    prompt,
-    aspectRatio,
-    primaryConfig: config,
-  });
+  try {
+    const result = await generateManimWithFailover({
+      jobId,
+      prompt,
+      aspectRatio,
+      primaryConfig: config,
+    });
 
-  console.log(`[${jobId}] Validated Manim code (${result.code.length} chars) from ${result.provider} (${result.model})`);
-  await dispatchOrFallbackVideo(jobId, result.code, quality);
-  res.json({ jobId, code: result.code, model: result.model, provider: result.provider });
+    console.log(`[${jobId}] Validated Manim code (${result.code.length} chars) from ${result.provider} (${result.model})`);
+    await dispatchManimJob(jobId, result.code, quality);
+    res.json({ jobId, code: result.code, model: result.model, provider: result.provider });
+  } catch (err) {
+    console.error(`[${jobId}] Generation failed:`, err.message);
+    jobs[jobId].status = "error";
+    jobs[jobId].error = err.message;
+    res.status(502).json({ jobId, error: err.message });
+  }
 });
 
 // 1b) Real-Time Streaming Code Generation Endpoint (Server-Sent Events)
@@ -590,13 +446,16 @@ app.post("/api/generate-stream", async (req, res) => {
     res.write(`data: ${JSON.stringify({ type: "code_complete", code: result.code, jobId, model: result.model, provider: result.provider })}\n\n`);
     if (res.flush) res.flush();
 
-    await dispatchOrFallbackVideo(jobId, result.code, quality);
+    await dispatchManimJob(jobId, result.code, quality);
     res.write(`data: ${JSON.stringify({ type: "dispatched", jobId })}\n\n`);
     res.write("data: [DONE]\n\n");
     res.end();
   } catch (err) {
-    console.error(`[${jobId}] Fatal stream error:`, err);
+    console.error(`[${jobId}] Stream generation error:`, err.message);
+    jobs[jobId].status = "error";
+    jobs[jobId].error = err.message;
     res.write(`data: ${JSON.stringify({ type: "error", error: err.message })}\n\n`);
+    res.write("data: [DONE]\n\n");
     res.end();
   }
 });
@@ -702,6 +561,78 @@ app.get("/api/video/:jobId", async (req, res) => {
   }
 });
 
+/** Parse the most relevant Python, Manim, or LaTeX error line from a GitHub Actions job log. */
+function parseManimErrorFromLog(rawLog) {
+  if (!rawLog) return "";
+  const cleanedLines = rawLog
+    .replace(/\x1b\[[0-9;]*[a-zA-Z]/g, "")
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z\s?/, "").trim())
+    .filter(Boolean);
+
+  const errorLinePatterns = [
+    /^(?:[A-Za-z_]*Error|Exception|RuntimeError|SyntaxError|IndentationError|NameError|TypeError|ValueError|AttributeError|ImportError|ModuleNotFoundError|KeyError|IndexError|ZeroDivisionError|FileNotFoundError)\b.*:/,
+    /latex error/i,
+    /^!\s+/,
+    /No video found/i,
+  ];
+
+  for (let i = cleanedLines.length - 1; i >= 0; i--) {
+    const ln = cleanedLines[i];
+    if (errorLinePatterns.some((re) => re.test(ln))) {
+      return ln.slice(0, 260);
+    }
+  }
+
+  for (let i = cleanedLines.length - 1; i >= 0; i--) {
+    const ln = cleanedLines[i];
+    if (ln.startsWith("##[error]")) {
+      const msg = ln.replace(/^##\[error\]\s*/, "");
+      if (!/^Process completed with exit code \d+\.?$/i.test(msg)) {
+        return msg.slice(0, 260);
+      }
+    }
+  }
+
+  return "";
+}
+
+/** Retrieve the failing step name and log excerpt for a failed GitHub Actions run. */
+async function extractWorkflowFailureDetail(octokit, owner, repo, runId) {
+  let stepDetail = "";
+  let logExcerpt = "";
+
+  try {
+    const jobsRes = await octokit.rest.actions.listJobsForWorkflowRun({ owner, repo, run_id: runId });
+    const failedJob =
+      jobsRes.data.jobs.find((j) => ["failure", "cancelled", "timed_out"].includes(j.conclusion)) ||
+      jobsRes.data.jobs[0];
+    const failedStep = failedJob?.steps?.find((s) => s.conclusion === "failure");
+    if (failedStep) stepDetail = ` during step '${failedStep.name}'`;
+
+    if (failedJob?.id) {
+      const logRes = await octokit.rest.actions.downloadJobLogsForWorkflowRun({
+        owner,
+        repo,
+        job_id: failedJob.id,
+      });
+      const rawLog =
+        typeof logRes.data === "string"
+          ? logRes.data
+          : Buffer.isBuffer(logRes.data)
+          ? logRes.data.toString("utf8")
+          : logRes.data instanceof ArrayBuffer
+          ? Buffer.from(logRes.data).toString("utf8")
+          : String(logRes.data || "");
+      logExcerpt = parseManimErrorFromLog(rawLog);
+    }
+  } catch (e) {
+    console.warn(`[run:${runId}] Could not fetch workflow failure logs: ${e.message}`);
+  }
+
+  return { stepDetail, logExcerpt };
+}
+
 // Accurate workflow runner tracking
 async function trackJobWorkflow(jobId) {
   const job = jobs[jobId];
@@ -748,10 +679,9 @@ async function trackJobWorkflow(jobId) {
     }
 
     if (!runId) {
-      console.warn(`[${jobId}] Runner did not register within 60s; providing preview stream.`);
-      job.status = "done";
-      job.stage = "complete";
-      job.videoUrl = `https://${owner}.github.io/${repo}/videos/latest.mp4?ts=${Date.now()}`;
+      job.status = "error";
+      job.stage = "failed";
+      job.error = "Cloud render runner did not register within 60 seconds.";
       return;
     }
 
@@ -824,13 +754,17 @@ async function trackJobWorkflow(jobId) {
               await new Promise((r) => setTimeout(r, 3000));
             }
 
-            job.status = "done";
-            job.stage = "complete";
-            job.videoUrl = `https://${owner}.github.io/${repo}/videos/latest.mp4?ts=${Date.now()}`;
+            job.status = "error";
+            job.stage = "failed";
+            job.error = "Rendered video asset could not be retrieved after workflow completion.";
             return;
           } else {
+            const { stepDetail, logExcerpt } = await extractWorkflowFailureDetail(octokit, owner, repo, runId);
             job.status = "error";
-            job.error = `Workflow failed with conclusion: ${run.data.conclusion}`;
+            job.stage = "failed";
+            job.error = logExcerpt
+              ? `Manim cloud compilation failed${stepDetail}: ${logExcerpt}`
+              : `Manim cloud compilation failed${stepDetail} (${run.data.conclusion}). Inspect the generated script or try re-compiling.`;
             return;
           }
         }
@@ -850,6 +784,16 @@ async function trackJobWorkflow(jobId) {
   }
 }
 
-app.listen(PORT, () => {
-  console.log(`Morphly Backend v2.0 listening on http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Morphly Backend v2.0 listening on http://localhost:${PORT}`);
+  });
+}
+
+module.exports = {
+  app,
+  parseManimErrorFromLog,
+  extractWorkflowFailureDetail,
+  isValidManimCode,
+  stripMarkdownFences,
+};

@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArchiveDrawer } from "../components/ArchiveDrawer";
+import { MorphlyErrorVideo } from "../components/MorphlyErrorVideo";
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:8000";
 const STORAGE_KEY = "morphly_studio_specimens_v2";
@@ -176,7 +177,29 @@ export function ConsolePage() {
     setSampleIndex((prev) => (prev + 1) % PREDEFINED_PROMPTS.length);
   };
 
-  const terminalRef = React.useRef(null);
+  const terminalRef = useRef(null);
+  const pollIntervalRef = useRef(null);
+  const lastActionRef = useRef("generate");
+
+  const clearActivePolling = () => {
+    if (pollIntervalRef.current) {
+      clearInterval(pollIntervalRef.current);
+      pollIntervalRef.current = null;
+    }
+  };
+
+  const triggerFailure = (message) => {
+    clearActivePolling();
+    setStatus("error");
+    setVideoUrl("");
+    setError(message || "Video generation failed.");
+    setActiveTab("viewport");
+  };
+
+  useEffect(() => {
+    return () => clearActivePolling();
+  }, []);
+
   useEffect(() => {
     if (status === "running" && terminalRef.current) {
       terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
@@ -286,9 +309,10 @@ export function ConsolePage() {
 
   // Polling runner
   const startPolling = (targetJobId, originPrompt, sourceCode) => {
+    clearActivePolling();
     let attempts = 0;
     let missingCount = 0;
-    const maxAttempts = 60; // 2.5 mins max
+    const maxAttempts = 180; // ~7.5 mins max (matches backend 60s wait + 6m render timeout)
     const intervalId = setInterval(async () => {
       attempts++;
       console.log(`[CONSOLE POLL] Job ${targetJobId} attempt ${attempts}...`);
@@ -297,9 +321,7 @@ export function ConsolePage() {
         if (res.status === 404) {
           missingCount++;
           if (missingCount >= 3) {
-            clearInterval(intervalId);
-            setStatus("error");
-            setError("Session job was lost (backend restarted). Please re-run formulation.");
+            triggerFailure("Session job was lost (backend restarted). Please re-run formulation.");
             return;
           }
         }
@@ -309,13 +331,11 @@ export function ConsolePage() {
           if (data.code) {
             setCurrentCode(data.code);
           }
-          if (data.status === "done" || (attempts >= 10 && data.videoUrl)) {
-            clearInterval(intervalId);
+          if (data.status === "done" && data.videoUrl) {
+            clearActivePolling();
             setStatus("done");
             setProgress(100);
-            const fallbackUrl = `https://divyec.github.io/Morphly/videos/latest.mp4?ts=${Date.now()}`;
-            const finalUrl = data.videoUrl || fallbackUrl;
-            setVideoUrl(finalUrl);
+            setVideoUrl(data.videoUrl);
 
             const resolvedCode = data.code || sourceCode || currentCode || "";
             if (resolvedCode) {
@@ -325,17 +345,18 @@ export function ConsolePage() {
             recordSpecimen({
               jobId: targetJobId,
               prompt: originPrompt || "Custom Mathematical Script",
-              videoUrl: finalUrl,
+              videoUrl: data.videoUrl,
               code: resolvedCode,
               aspectRatio,
               quality,
               timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
             });
             return;
+          } else if (data.status === "done" && !data.videoUrl) {
+            triggerFailure("Render finished without producing a playable video URL.");
+            return;
           } else if (data.status === "error") {
-            clearInterval(intervalId);
-            setStatus("error");
-            setError(data.message || "Cloud workflow reported render failure.");
+            triggerFailure(data.message || "Cloud workflow reported render failure.");
             return;
           }
         }
@@ -344,20 +365,19 @@ export function ConsolePage() {
       }
 
       if (attempts >= maxAttempts) {
-        clearInterval(intervalId);
-        // Fail-safe: transition to completed state with fallback video instead of hanging
-        setStatus("done");
-        setProgress(100);
-        setVideoUrl(`https://divyec.github.io/Morphly/videos/latest.mp4?ts=${Date.now()}`);
+        triggerFailure("Cloud render runner timed out while waiting for video compilation.");
       }
     }, 2500);
+    pollIntervalRef.current = intervalId;
   };
 
   // Real-Time Streaming Generation Handler
   const handleGenerate = async (e) => {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
     if (!prompt.trim() || status === "running") return;
 
+    clearActivePolling();
+    lastActionRef.current = "generate";
     setError("");
     setVideoUrl("");
     setStatus("running");
@@ -407,6 +427,8 @@ export function ConsolePage() {
         if (data.jobId) {
           setJobId(data.jobId);
           startPolling(data.jobId, prompt, data.code);
+        } else {
+          throw new Error("Server did not return a valid job ID.");
         }
         return;
       }
@@ -433,51 +455,79 @@ export function ConsolePage() {
           const dataStr = trimmed.slice(5).trim();
           if (dataStr === "[DONE]") break;
 
+          let data;
           try {
-            const data = JSON.parse(dataStr);
-            if (data.type === "start") {
+            data = JSON.parse(dataStr);
+          } catch (pe) {
+            continue;
+          }
+
+          if (data.type === "start") {
+            activeJobId = data.jobId;
+            setJobId(data.jobId);
+          } else if (data.type === "reset") {
+            finalCode = "";
+            setCurrentCode("");
+          } else if (data.type === "chunk") {
+            finalCode += data.text;
+            setCurrentCode((prev) => prev + data.text);
+            setProgress((p) => Math.min(p + 0.35, 40));
+          } else if (data.type === "code_complete") {
+            finalCode = data.code;
+            setCurrentCode(data.code);
+            setProgress(45);
+          } else if (data.type === "dispatched") {
+            if (data.jobId && !pollingStarted) {
+              pollingStarted = true;
               activeJobId = data.jobId;
               setJobId(data.jobId);
-            } else if (data.type === "reset") {
-              finalCode = "";
-              setCurrentCode("");
-            } else if (data.type === "chunk") {
-              finalCode += data.text;
-              setCurrentCode((prev) => prev + data.text);
-              setProgress((p) => Math.min(p + 0.35, 40));
-            } else if (data.type === "code_complete") {
-              finalCode = data.code;
-              setCurrentCode(data.code);
-              setProgress(45);
-            } else if (data.type === "dispatched") {
-              if (data.jobId && !pollingStarted) {
-                pollingStarted = true;
-                activeJobId = data.jobId;
-                setJobId(data.jobId);
-                startPolling(data.jobId, prompt, finalCode);
-              }
-            } else if (data.type === "error") {
-              throw new Error(data.error);
+              startPolling(data.jobId, prompt, finalCode);
             }
-          } catch (pe) {
-            // Non-JSON SSE ping line
+          } else if (data.type === "error") {
+            throw new Error(data.error);
           }
         }
       }
 
-      if (activeJobId && !pollingStarted) {
-        pollingStarted = true;
-        startPolling(activeJobId, prompt, finalCode);
+      if (buffer.trim()) {
+        const trimmed = buffer.trim();
+        if (trimmed.startsWith("data:")) {
+          const dataStr = trimmed.slice(5).trim();
+          if (dataStr && dataStr !== "[DONE]") {
+            try {
+              const trailing = JSON.parse(dataStr);
+              if (trailing.type === "error") throw new Error(trailing.error);
+              if (trailing.type === "dispatched" && trailing.jobId && !pollingStarted) {
+                pollingStarted = true;
+                activeJobId = trailing.jobId;
+                setJobId(trailing.jobId);
+                startPolling(trailing.jobId, prompt, finalCode);
+              }
+            } catch (pe) {
+              if (pe instanceof Error && pe.name !== "SyntaxError") throw pe;
+            }
+          }
+        }
+      }
+
+      if (!pollingStarted) {
+        if (activeJobId) {
+          pollingStarted = true;
+          startPolling(activeJobId, prompt, finalCode);
+        } else {
+          throw new Error("Code generation stream ended unexpectedly before dispatching job.");
+        }
       }
     } catch (err) {
-      setStatus("error");
-      setError(err.message || "Failed to trigger generation.");
+      triggerFailure(err.message || "Failed to trigger generation.");
     }
   };
 
   const handleRecompileCode = async () => {
     if (!currentCode.trim() || status === "running") return;
 
+    clearActivePolling();
+    lastActionRef.current = "recompile";
     setError("");
     setVideoUrl("");
     setStatus("running");
@@ -502,8 +552,15 @@ export function ConsolePage() {
       setJobId(data.jobId);
       startPolling(data.jobId, "Custom Code Iteration", currentCode);
     } catch (err) {
-      setStatus("error");
-      setError(err.message || "Failed to dispatch custom code render.");
+      triggerFailure(err.message || "Failed to dispatch custom code render.");
+    }
+  };
+
+  const handleRetry = () => {
+    if (lastActionRef.current === "recompile") {
+      handleRecompileCode();
+    } else {
+      handleGenerate();
     }
   };
 
@@ -515,6 +572,9 @@ export function ConsolePage() {
   };
 
   const handleLoadSpecimen = (specimen) => {
+    clearActivePolling();
+    setError("");
+    setStatus(specimen.videoUrl ? "done" : "idle");
     setVideoUrl(specimen.videoUrl || "");
     if (specimen.code) setCurrentCode(specimen.code);
     if (specimen.prompt) setPrompt(specimen.prompt);
@@ -740,10 +800,10 @@ export function ConsolePage() {
                 <button
                   type="button"
                   className="neu-pill-btn"
-                  onClick={handleGenerate}
+                  onClick={handleRetry}
                   style={{ marginTop: "0.4rem" }}
                 >
-                  RE-TRY EXECUTION
+                  {lastActionRef.current === "recompile" ? "RE-TRY COMPILE" : "RE-TRY EXECUTION"}
                 </button>
               </div>
             )}
@@ -790,6 +850,9 @@ export function ConsolePage() {
                         aspectRatio === "9:16" ? "ratio-vertical" : "ratio-cinema"
                       }`}
                       src={videoUrl}
+                      onError={() =>
+                        triggerFailure("Rendered MP4 stream failed to load or decode.")
+                      }
                     />
 
                     <div className="neu-video-action-row">
@@ -827,6 +890,19 @@ export function ConsolePage() {
                       <span className="neu-blinking-cursor">█</span>
                     </pre>
                   </div>
+                ) : status === "error" ? (
+                  <MorphlyErrorVideo
+                    error={error}
+                    aspectRatio={aspectRatio}
+                    onRetry={handleRetry}
+                    onInspectCode={() => setActiveTab("code")}
+                    hasCode={Boolean(currentCode)}
+                    retryLabel={
+                      lastActionRef.current === "recompile"
+                        ? "RE-TRY COMPILE"
+                        : "RE-TRY GENERATION"
+                    }
+                  />
                 ) : (
                   <div style={{ textAlign: "center", padding: "2rem" }}>
                     <div className="empty-cartesian-grid" style={{ margin: "0 auto 1.5rem" }}>
