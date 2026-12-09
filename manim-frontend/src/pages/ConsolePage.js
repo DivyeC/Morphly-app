@@ -139,6 +139,12 @@ class Main(Scene):
   },
 ];
 
+const QUALITY_LABELS = {
+  low: "480p",
+  medium: "720p",
+  high: "1080p",
+};
+
 const STEPS = [
   "Parsing natural prompt & formulating AST…",
   "Streaming Manim Community Edition Python script…",
@@ -760,7 +766,9 @@ export function ConsolePage() {
                     <div className="neu-progress-bar" style={{ width: `${progress}%` }} />
                   </div>
                   <div className="neu-status-meta-row">
-                    <span>TARGET: {aspectRatio} · {quality.toUpperCase()}</span>
+                    <span>
+                      RATIO: {aspectRatio} | RESOLUTION QUALITY: {QUALITY_LABELS[quality] || "480p"}
+                    </span>
                     <span>PROGRESS: {Math.round(progress)}%</span>
                   </div>
                 </div>

@@ -2826,6 +2826,8 @@ body {
 .neu-status-meta-row {
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
   font-family: var(--font-mono);
   font-size: 0.68rem;
   color: var(--neu-text-muted);
