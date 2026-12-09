@@ -210,7 +210,6 @@ export function ConsolePage() {
   const [progress, setProgress] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [agentModel, setAgentModel] = useState("nvidia/nemotron-3.5-lightning-30b-a3b");
-  const [agentProvider, setAgentProvider] = useState("NVIDIA NIM");
   const [availableModels, setAvailableModels] = useState([
     { id: "nvidia/nemotron-3.5-lightning-30b-a3b", label: "Nemotron 3.5 Lightning 30B (Fast)", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
     { id: "nvidia/nemotron-3.5-super-vl-120b-a12b", label: "Nemotron 3.5 Super 120B (Ultra-Fast)", provider: "nvidia", group: "NVIDIA NIM (Free Tier)" },
@@ -227,7 +226,6 @@ export function ConsolePage() {
       .then((res) => res.json())
       .then((data) => {
         if (data.model) setAgentModel(data.model);
-        if (data.provider) setAgentProvider(data.provider);
         if (Array.isArray(data.availableModels) && data.availableModels.length > 0) {
           setAvailableModels(data.availableModels);
         }
@@ -236,12 +234,7 @@ export function ConsolePage() {
   }, []);
 
   const handleModelChange = (e) => {
-    const nextId = e.target.value;
-    setAgentModel(nextId);
-    const matched = availableModels.find((m) => m.id === nextId);
-    if (matched) {
-      setAgentProvider(matched.provider === "openrouter" ? "OpenRouter" : "NVIDIA NIM");
-    }
+    setAgentModel(e.target.value);
   };
 
   // Update prompt if URL query changes
@@ -621,10 +614,6 @@ export function ConsolePage() {
         <main className="neu-workspace-body">
           {/* Left Column: Formulation Deck (Raised Card) */}
           <section className="neu-pane-column neu-raised">
-            <div className="neu-panel-header">
-              <span className="neu-panel-title">01 // FORMULATION PARAMETERS</span>
-            </div>
-
             {/* Single Sample Prompt Action Button */}
             <div className="neu-sample-prompt-row">
               <button
@@ -635,10 +624,10 @@ export function ConsolePage() {
                 data-cursor="SAMPLE"
                 title="Click to cycle and populate predefined sample prompts"
               >
-                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <span className="neu-sample-pill">
                   <span className="neu-sample-icon">✦</span>
-                  <span className="neu-sample-title">SAMPLE PROMPT:</span>
-                </div>
+                  <span className="neu-sample-title">USE SAMPLE PROMPT</span>
+                </span>
                 <span className="neu-sample-tag">{PREDEFINED_PROMPTS[sampleIndex % PREDEFINED_PROMPTS.length].label}</span>
                 <span className="neu-sample-cycle-glyph">↻</span>
               </button>
@@ -668,7 +657,7 @@ export function ConsolePage() {
               <div className="neu-model-row">
                 <div className="neu-dial-cell">
                   <label htmlFor="neu-model-select" className="neu-dial-label">
-                    AI MODEL ({agentProvider.toUpperCase()})
+                    AI MODEL
                   </label>
                   <select
                     id="neu-model-select"
@@ -914,7 +903,7 @@ export function ConsolePage() {
                       Viewport Standby
                     </h3>
                     <p style={{ fontFamily: "var(--font-sans)", fontSize: "0.85rem", color: "var(--neu-text-muted)", maxWidth: "320px", margin: "0 auto", lineHeight: 1.6 }}>
-                      Formulate an animation on the left to compile and stream your vector geometry.
+                      Formulate an animation on the left to compile and stream your formulated animation.
                     </p>
                   </div>
                 )}
@@ -976,13 +965,6 @@ export function ConsolePage() {
             )}
           </section>
         </main>
-
-        {/* Bottom Hardware Telemetry Strip */}
-        <footer className="neu-bottom-strip">
-          <div className="neu-bottom-item">
-            AGENT: <strong>{agentModel.replace("mistralai/", "").toUpperCase()}</strong> · {agentProvider.toUpperCase()}
-          </div>
-        </footer>
       </div>
     </div>
   );

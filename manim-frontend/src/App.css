@@ -2496,7 +2496,7 @@ body {
   justify-content: space-between;
   padding: 0.65rem 0.95rem;
   background-color: var(--neu-card);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(0, 240, 255, 0.22);
   border-radius: 12px;
   color: var(--neu-text-primary);
   font-family: var(--font-mono);
@@ -2509,7 +2509,7 @@ body {
 
 .neu-sample-btn:hover:not(:disabled) {
   background-color: #121318;
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(0, 240, 255, 0.5);
   color: #ffffff;
   transform: translateY(-1px);
 }
@@ -2522,6 +2522,17 @@ body {
 .neu-sample-btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+.neu-sample-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 7px;
+  background: rgba(0, 240, 255, 0.1);
+  border: 1px solid rgba(0, 240, 255, 0.28);
+  flex-shrink: 0;
 }
 
 .neu-sample-icon {
